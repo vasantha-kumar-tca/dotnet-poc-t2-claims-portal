@@ -15,9 +15,64 @@ ClaimTrack is a proof-of-concept application for tracking medical claims, payer 
 
 ## Technology
 
-- **Backend:** ASP.NET Core (MVC and Web API), C#
+- **Backend:** ASP.NET Core 8 (MVC and Web API), C#, .NET 8
 - **Data:** SQL Server, EF Core, Dapper
-- **Frontend:** Angular, jQuery, DevExtreme, Chart.js
+- **Frontend:** Angular 22, jQuery, DevExtreme, Chart.js
+
+## Repository layout
+
+```
+backend/                  .NET 8 solution (ClaimTrack.sln)
+  src/ClaimTrack.Web/       ASP.NET Core host: Web API and MVC screens
+  src/ClaimTrack.Core/      Domain entities and business rules
+  src/ClaimTrack.Data/      Data access (EF Core, Dapper)
+  tests/                    xUnit unit and integration tests
+frontend/claimtrack-ui/   Angular 22 app
+db/                       SQL Server scripts (tables, seed data, stored procedures)
+docs/                     Requirements and design documents
+```
+
+## Getting started
+
+### Prerequisites
+
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (8.0.4xx; pinned in `backend/global.json`)
+- [Node.js 24](https://nodejs.org/) (24.15 or later; see `frontend/claimtrack-ui/.nvmrc`)
+- SQL Server LocalDB (installed with Visual Studio or SQL Server Express)
+
+### Run the backend
+
+```powershell
+cd backend
+dotnet restore
+dotnet run --project src/ClaimTrack.Web --launch-profile https
+```
+
+The app runs at https://localhost:7197 (http://localhost:5088). If your browser warns about the certificate, run `dotnet dev-certs https --trust` once.
+
+The development connection string in `src/ClaimTrack.Web/appsettings.Development.json` points to LocalDB (`(localdb)\MSSQLLocalDB`, database `ClaimTrack`). The database scripts will be added to `db/`.
+
+### Run the frontend
+
+```powershell
+cd frontend/claimtrack-ui
+npm install
+npm start
+```
+
+The app runs at http://localhost:4200.
+
+### Run the tests
+
+```powershell
+cd backend
+dotnet test
+```
+
+```powershell
+cd frontend/claimtrack-ui
+npm test -- --watch=false
+```
 
 ## Documentation
 
