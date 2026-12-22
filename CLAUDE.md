@@ -28,7 +28,7 @@ Use only package versions that support `net8.0`. Don't upgrade the target framew
 backend/                        .NET 8 solution: ClaimTrack.sln
   src/ClaimTrack.Web/             ASP.NET Core host: API controllers, MVC controllers + Razor views, wwwroot
   src/ClaimTrack.Core/            Entities, enums (e.g. ClaimStatus), business rules, interfaces; no data access
-  src/ClaimTrack.Data/            EF Core DbContext + migrations, Dapper queries / stored procedure calls
+  src/ClaimTrack.Data/            EF Core DbContext, Dapper queries / stored procedure calls
   tests/ClaimTrack.UnitTests/     xUnit tests for Core logic
   tests/ClaimTrack.IntegrationTests/  xUnit tests against the Web host
 frontend/claimtrack-ui/         Angular app: work queue, claim detail, denials/appeals, login, reports
@@ -75,8 +75,9 @@ npm run build
 - Claim status changes follow the transition rules in the requirements doc (§3). Keep that logic in `ClaimTrack.Core`.
 
 ### Database
-- Schema changes go in an EF Core migration or a `db/` script, never a manual step.
-- Migrations are additive. Never hand-edit or remove existing migrations or the model snapshot.
+- Database-first: the SQL scripts in `db/` own the schema. Don't add EF Core migrations or call `EnsureCreated`.
+- Schema changes go in a `db/` script, never a manual step. Update the matching EF Core entity and mapping in the same change.
+- The entities and DbContext are scaffolded from the database once, then maintained by hand. Don't re-scaffold over them.
 - Development uses LocalDB (`(localdb)\MSSQLLocalDB`, database `ClaimTrack`).
 
 ### Data and secrets
