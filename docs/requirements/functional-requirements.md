@@ -166,8 +166,8 @@ Supervisors only.
 
 | ID | Requirement |
 |---|---|
-| F7.1 | **Denial rate by payer** for a chosen date range: per payer, claims submitted, claims denied and denial rate %, shown as a table and a bar chart. |
-| F7.2 | **A/R aging** as of a chosen date: per payer, open balance in the buckets 0–30, 31–60, 61–90, 91–120 and 120+ days, with a total, shown as a table and a stacked bar chart. |
+| F7.1 | **Denial rate by payer** for a chosen date range: per payer, claims submitted, claims denied, denial rate % and rank (highest rate first), shown as a table and a bar chart. |
+| F7.2 | **A/R aging** as of a chosen date: per payer, open balance in the buckets 0–30, 31–60, 61–90, 91–120 and over 120 days, with a total and the payer's share of the overall balance, shown as a table and a stacked bar chart. |
 | F7.3 | Each report can be exported to **Excel** (the table data) and **PDF** (title, filters used, table and date generated). |
 
 **Acceptance:** The totals in the export match what's on screen for the same filters.
@@ -220,6 +220,7 @@ There's no screen for this.
 | Denial rate % | Claims denied ÷ claims submitted × 100 |
 | Open balance | Billed − paid, for claims in Submitted, Denied or Appealed |
 | Age (days) | As-of date − submitted date |
+| As-of date | Sets the age of each claim and leaves out claims submitted later. Status and paid amount are always the current ones, because their history isn't stored. |
 
 ---
 

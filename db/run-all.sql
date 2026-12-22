@@ -25,3 +25,7 @@ GO
 :r 02-seed/02-Payers.sql
 :r 02-seed/03-Patients.sql
 :r 02-seed/04-Claims.sql
+
+:r 03-procs/01-usp_Claims_GetWorkQueue.sql
+:r 03-procs/02-usp_Report_DenialRateByPayer.sql
+:r 03-procs/03-usp_Report_ArAging.sql

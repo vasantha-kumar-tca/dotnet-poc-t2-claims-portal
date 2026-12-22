@@ -8,8 +8,7 @@ These SQL Server scripts own the ClaimTrack schema. EF Core maps to it and doesn
 | `01-tables/00-ClaimNumberSequence.sql` | Sequence that supplies the next claim number |
 | `01-tables/<NN>-<TableName>.sql` | One file per table, with its constraints and indexes. `NN` is the execution order |
 | `02-seed/<NN>-<TableName>.sql` | Synthetic users, payers, patients and claims, in the same order |
-
-Stored procedures are added later in Week 1.
+| `03-procs/<NN>-<ProcName>.sql` | One file per stored procedure |
 
 ## Build the database
 
