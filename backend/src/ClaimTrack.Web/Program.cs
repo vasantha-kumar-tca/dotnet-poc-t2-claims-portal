@@ -1,4 +1,5 @@
 using ClaimTrack.Data;
+using ClaimTrack.Services.Payers;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
 
 builder.Services.AddDbContext<ClaimTrackContext>(options => options.UseSqlServer(connectionString));
 
+builder.Services.AddScoped<IPayerService, PayerService>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();

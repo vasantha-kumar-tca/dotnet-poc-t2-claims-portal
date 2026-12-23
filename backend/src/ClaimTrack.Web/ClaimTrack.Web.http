@@ -1,0 +1,37 @@
+@ClaimTrack.Web_HostAddress = https://localhost:7197
+### List payers
+GET {{HostAddress}}/api/payers?activeOnly=true
+Accept: application/json
+
+### Get one payer
+GET {{HostAddress}}/api/payers/1
+Accept: application/json
+
+### Create a payer
+POST {{HostAddress}}/api/payers
+Content-Type: application/json
+
+{
+  "code": "DEMO",
+  "name": "Demo Health Plan",
+  "type": "Commercial",
+  "phone": "555-0199",
+  "appealWindowDays": 90
+}
+
+### Edit a payer (copy id and rowVersion from "Get one payer")
+PUT {{HostAddress}}/api/payers/9
+Content-Type: application/json
+
+{
+  "code": "DEMO",
+  "name": "Demo Health Plan",
+  "type": "Commercial",
+  "phone": "555-0199",
+  "appealWindowDays": 120,
+  "isActive": true,
+  "rowVersion": "AAAAAAAAAAA="
+}
+
+### Delete a payer (refused if it has patients or claims)
+DELETE {{HostAddress}}/api/payers/9
