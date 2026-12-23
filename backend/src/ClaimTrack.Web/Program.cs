@@ -1,4 +1,5 @@
 using ClaimTrack.Data;
+using ClaimTrack.Data.Reports;
 using ClaimTrack.Services.Claims;
 using ClaimTrack.Services.Payers;
 using ClaimTrack.Services.Users;
@@ -9,10 +10,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
+// EF Core and Dapper use the same connection string.
 var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
     ?? throw new InvalidOperationException("The ClaimTrack connection string is missing.");
 
 builder.Services.AddDbContext<ClaimTrackContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<IReportQueries>(_ => new ReportQueries(connectionString));
 
 builder.Services.AddScoped<IPayerService, PayerService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
