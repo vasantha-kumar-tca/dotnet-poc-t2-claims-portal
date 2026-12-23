@@ -1,0 +1,36 @@
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers();
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    // Show the XML comments from the controllers (Web) and the request and response classes (Contracts).
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "ClaimTrack.Web.xml"), includeControllerXmlComments: true);
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "ClaimTrack.Contracts.xml"));
+});
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    // Logs unexpected errors and returns a 500 ProblemDetails without the exception details.
+    app.UseExceptionHandler();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
