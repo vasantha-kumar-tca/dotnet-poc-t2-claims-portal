@@ -44,16 +44,19 @@ Use only package versions that support `net8.0`. Don't upgrade the target framew
 ```
 backend/                              .NET 8 solution: ClaimTrack.sln
   src/ClaimTrack.Web/                 ASP.NET Core host: API controllers, MVC controllers + Razor views, wwwroot
-  src/ClaimTrack.Core/                Entities, enums, business rules, interfaces; no data access
-  src/ClaimTrack.Data/                EF Core DbContext, Dapper queries and stored procedure calls
-  tests/ClaimTrack.UnitTests/         xUnit tests for Core logic
+  src/ClaimTrack.Data/                Entities, EF Core DbContext, Dapper queries and stored procedure calls
+  src/ClaimTrack.Contracts/           Request and response classes, with their validation; no dependencies
+  src/ClaimTrack.Services/            Application services and business rules, shared by the API and MVC controllers
+  tests/ClaimTrack.UnitTests/         xUnit tests for Contracts and Services logic
   tests/ClaimTrack.IntegrationTests/  xUnit tests against the Web host
 frontend/claimtrack-ui/               Angular app
 db/                                   SQL Server scripts: tables, seed data, stored procedures
 docs/                                 Requirements and design documents
 ```
 
-- Project references go one way: Web → Core and Data; Data → Core. Core references nothing.
+- Project references go one way: Web → Services, Contracts and Data; Services → Contracts and Data. Contracts and Data reference nothing.
+- Controllers call services, not `ClaimTrackContext`. Web references Data only to register it in `Program.cs`.
+- Services use `ClaimTrackContext` directly (no repository layer) and return results, not HTTP types. Controllers map results to status codes.
 - MVC and the Web API share one host, `ClaimTrack.Web`. Server-rendered screens (payer admin, claims grid, in-place status update) live there, not in `frontend/`.
 - The Angular app talks to the backend only through the Web API.
 
@@ -92,10 +95,31 @@ npm run build
 - Name every constraint and index: `PK_`, `FK_`, `UX_`, `CK_`, `DF_`, `IX_`. Write single-column constraints inline. Those that compare columns go at the end of the table.
 - EF Core handles create, update and simple reads. Dapper calls the stored procedures.
 
+### Data access
+
+EF Core:
+- Use `AsNoTracking()` for reads, and project to DTOs with `Select`. `Include` is fine when loading a single record. Never return entities from a service.
+- Load related data through the projection or `Include`. Don't turn on lazy loading or query inside a loop.
+- Filter, sort and page in the database, before `ToListAsync`. Paged queries need a unique final sort key.
+- For updates, load the entity, set the original `RowVersion`, change it and save. Don't use `Update()` on an entity built from a request.
+- Set `UpdatedAt` in code on every update. The database default only applies on insert.
+- Call `SaveChangesAsync` once per operation, so related changes succeed or fail together.
+- Turn `DbUpdateConcurrencyException` and SQL errors 2601, 2627 (duplicate) and 547 (foreign key or check constraint) into service results. Let other errors through.
+
+Dapper:
+- Use it only for stored procedures, with `CommandType.StoredProcedure`. Keep these calls in `ClaimTrack.Data`.
+- Always pass values as parameters. Never build SQL from strings.
+- Map each result to a typed class whose property names match the procedure's columns. Don't use `dynamic`.
+- Open a new `SqlConnection` per call with `await using`, using the same connection string as EF Core.
+
+Both:
+- Use async methods throughout, and pass the `CancellationToken` from the controller down.
+- Use `DateOnly` for `date` columns and `decimal` for money.
+
 ### Code
 - C# style follows [.editorconfig](.editorconfig). The Angular app has its own `.editorconfig` and `.prettierrc`.
 - Build with no warnings. New logic needs tests.
-- Claim status changes follow the transition rules in the requirements (section 3). Keep that logic in `ClaimTrack.Core`.
+- Claim status changes follow the transition rules in the requirements (section 3). Keep that logic in `ClaimTrack.Services`.
 - Enforce role restrictions (Biller and Supervisor) on the server. Hiding them in the UI is not enough.
 
 ### Data and secrets
@@ -108,5 +132,5 @@ npm run build
 - Commit only when asked, and stage only the files the developer has approved. Never `git add -A`.
 - Never push or merge unless the developer explicitly asks for it.
 - Don't add Claude co-author or attribution lines to commits or PRs.
-- Every PR uses the [template](.github/pull_request_template.md): requirement IDs covered (F1–F9), run and verify steps, screenshots, and the AI-assisted parts. When preparing one, list what was AI-assisted.
+- Every PR uses the [template](.github/pull_request_template.md): requirement IDs covered (F1–F10), run and verify steps, screenshots, and the AI-assisted parts. When preparing one, list what was AI-assisted.
 - The README run steps must work from a clean clone.

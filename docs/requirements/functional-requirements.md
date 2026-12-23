@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.4, for review |
+| **Status** | Draft v0.5, for review |
 | **Owner** | Vasantha Kumar |
-| **Last updated** | 2026-12-22 |
+| **Last updated** | 2026-12-23 |
 | **Related** | [Database ER diagram](../db/er-diagram.md) |
 
 ---
@@ -18,6 +18,7 @@ ClaimTrack is an internal tool for a healthcare provider's billing team. It trac
 - Payer administration
 - Claims list with status updates
 - Creating claims (screen and API)
+- Editing and deleting claims (API only)
 - Work queue with claim detail
 - Denial and appeal recording
 - Sign-in with role-based access
@@ -97,6 +98,7 @@ Supervisors maintain the list of payers.
 | F1.4 | Fields: code (required, max 10, unique), name (required, max 100, unique), type (Commercial, Medicare, Medicaid or Other), phone (optional), appeal window in days (1–365, default 60), active. |
 | F1.5 | Validation errors appear next to the field before the form is submitted, and again if the server rejects it. |
 | F1.6 | If another user saved the same payer after it was opened, the save is refused and the user is asked to reload. |
+| F1.7 | Delete a payer that has no patients or claims. Otherwise the delete is refused, and the user is told to deactivate the payer instead. |
 
 **Acceptance:** A Supervisor can add a payer, see it in the list, edit it and see the change. A duplicate code shows an error on the code field.
 
@@ -194,6 +196,16 @@ There's no screen for this.
 
 **Acceptance:** A Biller creates a claim. It gets the next claim number, appears in their work queue as Submitted, and is assigned to them. A submitted date before the service date is rejected.
 
+### F10. Edit and delete a claim (API only)
+
+| ID | Requirement |
+|---|---|
+| F10.1 | Edit a Submitted claim's patient, payer, dates, billed amount and assigned Biller, with the same validation as F9. |
+| F10.2 | Delete a Submitted claim. |
+| F10.3 | If another user saved the same claim after it was opened, the save is refused and the user is asked to reload. |
+
+There's no screen for this.
+
 ---
 
 ## 5. Permissions
@@ -208,6 +220,8 @@ There's no screen for this.
 | Claims grid and in-place status update (F2, F3) | — | ✅ |
 | Reports and export (F7) | — | ✅ |
 | Add patient through the API (F8) | — | ✅ |
+
+Which roles can delete a payer (F1.7) and edit or delete a claim (F10) will be decided with login (F6).
 
 ---
 

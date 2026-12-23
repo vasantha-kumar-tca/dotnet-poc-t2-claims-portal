@@ -24,8 +24,9 @@ ClaimTrack is a proof-of-concept application for tracking medical claims, payer 
 ```
 backend/                  .NET 8 solution (ClaimTrack.sln)
   src/ClaimTrack.Web/       ASP.NET Core host: Web API and MVC screens
-  src/ClaimTrack.Core/      Domain entities and business rules
-  src/ClaimTrack.Data/      Data access (EF Core, Dapper)
+  src/ClaimTrack.Data/      Entities and data access (EF Core, Dapper)
+  src/ClaimTrack.Contracts/ Request and response classes
+  src/ClaimTrack.Services/  Application services and business rules
   tests/                    xUnit unit and integration tests
 frontend/claimtrack-ui/   Angular 22 app
 db/                       SQL Server scripts (tables, seed data, stored procedures)
