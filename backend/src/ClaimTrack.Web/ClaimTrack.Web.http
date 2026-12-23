@@ -35,3 +35,44 @@ Content-Type: application/json
 
 ### Delete a payer (refused if it has patients or claims)
 DELETE {{HostAddress}}/api/payers/9
+
+### List active users (ids for assignedToUserId)
+GET {{HostAddress}}/api/users
+Accept: application/json
+
+### List claims (status and payerId are optional filters)
+GET {{HostAddress}}/api/claims?page=1&pageSize=20&status=Submitted&payerId=3
+Accept: application/json
+
+### Get one claim
+GET {{HostAddress}}/api/claims/1
+Accept: application/json
+
+### Create a claim (submittedDate defaults to today)
+POST {{HostAddress}}/api/claims
+Content-Type: application/json
+
+{
+  "patientId": 1,
+  "payerId": 1,
+  "assignedToUserId": 1,
+  "serviceDate": "2026-12-15",
+  "billedAmount": 250.00
+}
+
+### Edit a claim (copy id and rowVersion from the created claim)
+PUT {{HostAddress}}/api/claims/501
+Content-Type: application/json
+
+{
+  "patientId": 1,
+  "payerId": 1,
+  "assignedToUserId": 2,
+  "serviceDate": "2026-12-15",
+  "submittedDate": "2026-12-16",
+  "billedAmount": 300.00,
+  "rowVersion": "AAAAAAAAAAA="
+}
+
+### Delete a claim (refused unless it is Submitted)
+DELETE {{HostAddress}}/api/claims/501
