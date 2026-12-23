@@ -1,6 +1,16 @@
+using ClaimTrack.Data;
+
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
+    ?? throw new InvalidOperationException("The ClaimTrack connection string is missing.");
+
+builder.Services.AddDbContext<ClaimTrackContext>(options => options.UseSqlServer(connectionString));
+
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
