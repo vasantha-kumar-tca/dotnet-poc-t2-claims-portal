@@ -1,0 +1,60 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12514.329
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E5F7AC3E-E347-45AD-91A8-1BF242E96263}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{9CD62959-479B-4B3C-B25F-1EFE6A1DD5F0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaimTrack.Web", "src\ClaimTrack.Web\ClaimTrack.Web.csproj", "{2F94938B-5BE0-4502-AE35-7583BD7AE113}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaimTrack.Core", "src\ClaimTrack.Core\ClaimTrack.Core.csproj", "{410FF510-892A-48E8-B9F8-F64F2E75FB63}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaimTrack.Data", "src\ClaimTrack.Data\ClaimTrack.Data.csproj", "{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaimTrack.UnitTests", "tests\ClaimTrack.UnitTests\ClaimTrack.UnitTests.csproj", "{285EF643-DABB-48A9-8BE4-40A1F75488C0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaimTrack.IntegrationTests", "tests\ClaimTrack.IntegrationTests\ClaimTrack.IntegrationTests.csproj", "{6925E1F5-D285-4045-A706-A4FF1965C39F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2F94938B-5BE0-4502-AE35-7583BD7AE113}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F94938B-5BE0-4502-AE35-7583BD7AE113}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F94938B-5BE0-4502-AE35-7583BD7AE113}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2F94938B-5BE0-4502-AE35-7583BD7AE113}.Release|Any CPU.Build.0 = Release|Any CPU
+		{410FF510-892A-48E8-B9F8-F64F2E75FB63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{410FF510-892A-48E8-B9F8-F64F2E75FB63}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{410FF510-892A-48E8-B9F8-F64F2E75FB63}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{410FF510-892A-48E8-B9F8-F64F2E75FB63}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80}.Release|Any CPU.Build.0 = Release|Any CPU
+		{285EF643-DABB-48A9-8BE4-40A1F75488C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{285EF643-DABB-48A9-8BE4-40A1F75488C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{285EF643-DABB-48A9-8BE4-40A1F75488C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{285EF643-DABB-48A9-8BE4-40A1F75488C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6925E1F5-D285-4045-A706-A4FF1965C39F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6925E1F5-D285-4045-A706-A4FF1965C39F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6925E1F5-D285-4045-A706-A4FF1965C39F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6925E1F5-D285-4045-A706-A4FF1965C39F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{2F94938B-5BE0-4502-AE35-7583BD7AE113} = {E5F7AC3E-E347-45AD-91A8-1BF242E96263}
+		{410FF510-892A-48E8-B9F8-F64F2E75FB63} = {E5F7AC3E-E347-45AD-91A8-1BF242E96263}
+		{BD4E7CAC-8C73-4250-90FD-2AAE852A9A80} = {E5F7AC3E-E347-45AD-91A8-1BF242E96263}
+		{285EF643-DABB-48A9-8BE4-40A1F75488C0} = {9CD62959-479B-4B3C-B25F-1EFE6A1DD5F0}
+		{6925E1F5-D285-4045-A706-A4FF1965C39F} = {9CD62959-479B-4B3C-B25F-1EFE6A1DD5F0}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E1691DF0-ED9F-44DC-BB18-09B5BE29F5B7}
+	EndGlobalSection
+EndGlobal
