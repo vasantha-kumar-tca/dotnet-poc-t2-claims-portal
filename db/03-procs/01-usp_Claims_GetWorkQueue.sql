@@ -1,4 +1,4 @@
--- usp_Claims_GetWorkQueue: one page of open claims, most urgent first (F4.1-F4.4).
+-- usp_Claims_GetWorkQueue: one page of open claims, most urgent first.
 -- A NULL filter means "don't filter by this". The proc doesn't check roles:
 -- the API must pass @AssignedToUserId for a Biller.
 CREATE OR ALTER PROCEDURE dbo.usp_Claims_GetWorkQueue
@@ -31,8 +31,14 @@ BEGIN
     FROM dbo.Claims AS c
     JOIN dbo.Patients AS pat ON pat.PatientId = c.PatientId
     JOIN dbo.Payers   AS pay ON pay.PayerId   = c.PayerId
-    LEFT JOIN dbo.Denials AS d ON d.ClaimId = c.ClaimId         -- Submitted claims have no denial
     LEFT JOIN dbo.Users   AS u ON u.UserId  = c.AssignedToUserId -- a claim can be unassigned
+    OUTER APPLY -- latest denial only, so each claim is one row; Submitted claims have none
+    (
+        SELECT TOP (1) dn.AppealDeadline
+        FROM dbo.Denials AS dn
+        WHERE dn.ClaimId = c.ClaimId
+        ORDER BY dn.DeniedDate DESC, dn.DenialId DESC
+    ) AS d
     WHERE c.Status IN ('Submitted', 'Denied', 'Appealed')
       AND (@AssignedToUserId IS NULL OR c.AssignedToUserId = @AssignedToUserId)
       AND (@Status  IS NULL OR c.Status  = @Status)

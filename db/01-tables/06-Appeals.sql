@@ -1,5 +1,5 @@
 -- Appeals: challenges to a denial. A denial can be appealed again after a lost appeal.
--- An appeal must be filed by Denials.AppealDeadline; ClaimTrack.Core checks that.
+-- An appeal must be filed by Denials.AppealDeadline; ClaimTrack.Services checks that.
 -- Depends on: Denials, Users
 CREATE TABLE dbo.Appeals
 (

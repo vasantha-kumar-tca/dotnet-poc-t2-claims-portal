@@ -1,4 +1,4 @@
--- usp_Report_DenialRateByPayer: denial rate per payer for claims submitted in a date range (F7.1).
+-- usp_Report_DenialRateByPayer: denial rate per payer for claims submitted in a date range.
 -- Both dates are included. Payers with no claims in the range are left out.
 -- The proc doesn't check roles: the API must allow Supervisors only.
 CREATE OR ALTER PROCEDURE dbo.usp_Report_DenialRateByPayer

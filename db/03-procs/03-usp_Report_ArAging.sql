@@ -1,4 +1,4 @@
--- usp_Report_ArAging: open balance per payer, split by claim age on a chosen date (F7.2).
+-- usp_Report_ArAging: open balance per payer, split by claim age on a chosen date.
 -- Uses each claim's current status and paid amount, because no history is stored.
 -- Payers with no open balance are left out.
 -- The proc doesn't check roles: the API must allow Supervisors only.
