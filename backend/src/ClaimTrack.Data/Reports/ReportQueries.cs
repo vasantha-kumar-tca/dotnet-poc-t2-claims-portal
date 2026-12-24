@@ -3,6 +3,7 @@ using System.Data;
 using Dapper;
 
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
 
 namespace ClaimTrack.Data.Reports;
 
@@ -11,10 +12,9 @@ public class ReportQueries : IReportQueries
 {
     private readonly string _connectionString;
 
-    /// <param name="connectionString">The ClaimTrack database connection string, the same one EF Core uses.</param>
-    public ReportQueries(string connectionString)
+    public ReportQueries(IOptions<DatabaseOptions> options)
     {
-        _connectionString = connectionString;
+        _connectionString = options.Value.ConnectionString;
     }
 
     /// <inheritdoc />

@@ -76,3 +76,11 @@ Content-Type: application/json
 
 ### Delete a claim (refused unless it is Submitted)
 DELETE {{HostAddress}}/api/claims/501
+
+### Denial rate by payer (claims submitted in the date range)
+GET {{HostAddress}}/api/reports/denial-rate?fromDate=2026-01-01&toDate=2026-12-31
+Accept: application/json
+
+### A/R aging by payer
+GET {{HostAddress}}/api/reports/ar-aging?asOfDate=2026-12-31
+Accept: application/json

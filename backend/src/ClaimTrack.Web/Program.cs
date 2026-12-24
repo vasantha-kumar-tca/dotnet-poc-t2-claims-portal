@@ -2,6 +2,7 @@ using ClaimTrack.Data;
 using ClaimTrack.Data.Reports;
 using ClaimTrack.Services.Claims;
 using ClaimTrack.Services.Payers;
+using ClaimTrack.Services.Reports;
 using ClaimTrack.Services.Users;
 
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +15,14 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
     ?? throw new InvalidOperationException("The ClaimTrack connection string is missing.");
 
+builder.Services.Configure<DatabaseOptions>(options => options.ConnectionString = connectionString);
 builder.Services.AddDbContext<ClaimTrackContext>(options => options.UseSqlServer(connectionString));
-builder.Services.AddScoped<IReportQueries>(_ => new ReportQueries(connectionString));
+builder.Services.AddScoped<IReportQueries, ReportQueries>();
 
 builder.Services.AddScoped<IPayerService, PayerService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
