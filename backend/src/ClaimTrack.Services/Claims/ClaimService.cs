@@ -1,0 +1,285 @@
+using ClaimTrack.Contracts.Claims.Requests;
+using ClaimTrack.Contracts.Claims.Responses;
+using ClaimTrack.Contracts.Common;
+using ClaimTrack.Data;
+using ClaimTrack.Data.Entities;
+using ClaimTrack.Services.Common;
+
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClaimTrack.Services.Claims;
+
+/// <summary>Manages claims in the database with EF Core.</summary>
+public class ClaimService : IClaimService
+{
+    private const string SubmittedStatus = "Submitted";
+
+    private readonly ClaimTrackContext _dbContext;
+
+    public ClaimService(ClaimTrackContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<ClaimListItem>> GetClaimsAsync(ClaimListRequest request, CancellationToken cancellationToken)
+    {
+        var claims = _dbContext.Claims
+            .AsNoTracking()
+            .Where(c => request.Status == null || c.Status == request.Status)
+            .Where(c => request.PayerId == null || c.PayerId == request.PayerId);
+
+        var totalCount = await claims.CountAsync(cancellationToken);
+
+        var items = await claims
+            .OrderByDescending(c => c.SubmittedDate)
+            .ThenByDescending(c => c.ClaimId)
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .Select(c => new ClaimListItem
+            {
+                Id = c.ClaimId,
+                ClaimNumber = c.ClaimNumber,
+                PatientName = c.Patient.FirstName + " " + c.Patient.LastName,
+                PayerName = c.Payer.Name,
+                ServiceDate = c.ServiceDate,
+                SubmittedDate = c.SubmittedDate,
+                BilledAmount = c.BilledAmount,
+                PaidAmount = c.PaidAmount,
+                Status = c.Status,
+                AssignedTo = c.AssignedToUser!.DisplayName
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<ClaimListItem>(items, totalCount);
+    }
+
+    /// <inheritdoc />
+    public async Task<ClaimResponse?> GetByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        var claim = await _dbContext.Claims
+            .AsNoTracking()
+            .Include(c => c.Patient)
+            .Include(c => c.Payer)
+            .Include(c => c.AssignedToUser)
+            .Include(c => c.Denials.OrderByDescending(d => d.DeniedDate).ThenByDescending(d => d.DenialId))
+                .ThenInclude(d => d.Appeals.OrderByDescending(a => a.AppealDate).ThenByDescending(a => a.AppealId))
+            .SingleOrDefaultAsync(c => c.ClaimId == id, cancellationToken);
+
+        return claim is null ? null : ToResponse(claim);
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult<ClaimResponse>> CreateAsync(CreateClaimRequest request, CancellationToken cancellationToken)
+    {
+        var patient = await _dbContext.Patients.FindAsync([request.PatientId!.Value], cancellationToken);
+
+        if (patient is null)
+        {
+            return InvalidPatient();
+        }
+
+        var payer = await _dbContext.Payers.FindAsync([request.PayerId!.Value], cancellationToken);
+
+        if (payer is not { IsActive: true })
+        {
+            return InvalidPayer();
+        }
+
+        var assignee = await _dbContext.Users.FindAsync([request.AssignedToUserId!.Value], cancellationToken);
+
+        if (assignee is not { IsActive: true })
+        {
+            return InvalidAssignee();
+        }
+
+        // The database assigns ClaimNumber from its sequence.
+        var claim = new Claim
+        {
+            Patient = patient,
+            Payer = payer,
+            AssignedToUser = assignee,
+            ServiceDate = request.ServiceDate!.Value,
+            SubmittedDate = request.SubmittedDate,
+            BilledAmount = request.BilledAmount!.Value,
+            PaidAmount = 0,
+            Status = SubmittedStatus
+        };
+
+        _dbContext.Claims.Add(claim);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsMissingPayer(ex))
+        {
+            // Another user deleted the payer after the check above.
+            return InvalidPayer();
+        }
+
+        return new ServiceResult<ClaimResponse>(ResultStatus.Success, ToResponse(claim));
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, CancellationToken cancellationToken)
+    {
+        var claim = await _dbContext.Claims.FindAsync([id], cancellationToken);
+
+        if (claim is null)
+        {
+            return NotFound();
+        }
+
+        if (claim.Status != SubmittedStatus)
+        {
+            return NotSubmitted();
+        }
+
+        var patient = await _dbContext.Patients.FindAsync([request.PatientId!.Value], cancellationToken);
+
+        if (patient is null)
+        {
+            return InvalidPatient();
+        }
+
+        var payer = await _dbContext.Payers.FindAsync([request.PayerId!.Value], cancellationToken);
+
+        if (payer is not { IsActive: true })
+        {
+            return InvalidPayer();
+        }
+
+        var assignee = await _dbContext.Users.FindAsync([request.AssignedToUserId!.Value], cancellationToken);
+
+        if (assignee is not { IsActive: true })
+        {
+            return InvalidAssignee();
+        }
+
+        claim.Patient = patient;
+        claim.Payer = payer;
+        claim.AssignedToUser = assignee;
+        claim.ServiceDate = request.ServiceDate!.Value;
+        claim.SubmittedDate = request.SubmittedDate!.Value;
+        claim.BilledAmount = request.BilledAmount!.Value;
+        claim.UpdatedAt = DateTime.UtcNow;
+
+        _dbContext.Entry(claim).Property(c => c.RowVersion).OriginalValue = request.RowVersion!;
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ConcurrencyConflict();
+        }
+        catch (DbUpdateException ex) when (IsMissingPayer(ex))
+        {
+            // Another user deleted the payer after the check above.
+            return InvalidPayer();
+        }
+
+        return new ServiceResult<ClaimResponse>(ResultStatus.Success, ToResponse(claim));
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        var claim = await _dbContext.Claims.FindAsync([id], cancellationToken);
+
+        if (claim is null)
+        {
+            return NotFound();
+        }
+
+        if (claim.Status != SubmittedStatus)
+        {
+            return NotSubmitted();
+        }
+
+        _dbContext.Claims.Remove(claim);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ConcurrencyConflict();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: SqlErrorNumbers.ForeignKeyViolation })
+        {
+            // The claim has a denial, so it is no longer just Submitted.
+            return NotSubmitted();
+        }
+
+        return new ServiceResult(ResultStatus.Success);
+    }
+
+    // Patients and users can't be deleted, so the payer is the only reference that can disappear before a save.
+    private static bool IsMissingPayer(DbUpdateException ex) =>
+        ex.InnerException is SqlException { Number: SqlErrorNumbers.ForeignKeyViolation } sqlEx
+        && sqlEx.Message.Contains("FK_Claims_Payers");
+
+    private static ServiceResult<ClaimResponse> InvalidPatient() =>
+        new(ResultStatus.Invalid, Message: "The patient does not exist.", Field: nameof(CreateClaimRequest.PatientId));
+
+    private static ServiceResult<ClaimResponse> InvalidPayer() =>
+        new(ResultStatus.Invalid, Message: "The payer does not exist or is inactive.", Field: nameof(CreateClaimRequest.PayerId));
+
+    private static ServiceResult<ClaimResponse> InvalidAssignee() =>
+        new(ResultStatus.Invalid, Message: "The assigned user does not exist or is inactive.", Field: nameof(CreateClaimRequest.AssignedToUserId));
+
+    private static ServiceResult<ClaimResponse> NotFound() =>
+        new(ResultStatus.NotFound, Message: "The claim does not exist.");
+
+    private static ServiceResult<ClaimResponse> NotSubmitted() =>
+        new(ResultStatus.NotSubmitted, Message: "Only a Submitted claim can be edited or deleted.");
+
+    private static ServiceResult<ClaimResponse> ConcurrencyConflict() =>
+        new(ResultStatus.ConcurrencyConflict, Message: "Another user has changed this claim. Please reload it and try again.");
+
+    // Patient, Payer and AssignedToUser must be loaded. Create and edit don't load Denials, because a Submitted claim has none.
+    private static ClaimResponse ToResponse(Claim claim) => new()
+    {
+        Id = claim.ClaimId,
+        ClaimNumber = claim.ClaimNumber,
+        PatientId = claim.PatientId,
+        PatientName = claim.Patient.FirstName + " " + claim.Patient.LastName,
+        PatientMrn = claim.Patient.Mrn,
+        PatientDateOfBirth = claim.Patient.DateOfBirth,
+        PayerId = claim.PayerId,
+        PayerName = claim.Payer.Name,
+        AssignedToUserId = claim.AssignedToUserId,
+        AssignedTo = claim.AssignedToUser?.DisplayName,
+        ServiceDate = claim.ServiceDate,
+        SubmittedDate = claim.SubmittedDate,
+        BilledAmount = claim.BilledAmount,
+        PaidAmount = claim.PaidAmount,
+        Status = claim.Status,
+        RowVersion = claim.RowVersion,
+        Denials = claim.Denials.Select(ToDenialResponse).ToList()
+    };
+
+    private static DenialResponse ToDenialResponse(Denial denial) => new()
+    {
+        Id = denial.DenialId,
+        ReasonCode = denial.ReasonCode,
+        DeniedDate = denial.DeniedDate,
+        DeniedAmount = denial.DeniedAmount,
+        Note = denial.DenialNote,
+        AppealDeadline = denial.AppealDeadline,
+        Appeals = denial.Appeals.Select(ToAppealResponse).ToList()
+    };
+
+    private static AppealResponse ToAppealResponse(Appeal appeal) => new()
+    {
+        Id = appeal.AppealId,
+        AppealDate = appeal.AppealDate,
+        Note = appeal.AppealNote,
+        Outcome = appeal.Outcome
+    };
+}
