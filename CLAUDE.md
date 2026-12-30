@@ -22,7 +22,7 @@ Guidance for Claude Code (and other AI assistants) working in this repository.
 
 ClaimTrack is a proof of concept for tracking medical claims, payer denials and accounts receivable. Each technology in the stack is shown with the smallest feature that demonstrates it. Breadth of functionality is not the goal.
 
-- Requirements: [docs/requirements/functional-requirements.md](docs/requirements/functional-requirements.md)
+- Functional PRD: [docs/requirements/functional-prd.md](docs/requirements/functional-prd.md)
 - Database design and decisions: [docs/db/er-diagram.md](docs/db/er-diagram.md)
 - Database scripts: [db/README.md](db/README.md)
 - Run steps: [README.md](README.md)
@@ -119,7 +119,7 @@ Both:
 ### Code
 - C# style follows [.editorconfig](.editorconfig). The Angular app has its own `.editorconfig` and `.prettierrc`.
 - Build with no warnings. New logic needs tests.
-- Claim status changes follow the transition rules in the requirements (section 3). Keep that logic in `ClaimTrack.Services`.
+- Claim status changes follow the transition rules in the functional PRD (section 4). Keep that logic in `ClaimTrack.Services`.
 - Enforce role restrictions (Biller and Supervisor) on the server. Hiding them in the UI is not enough.
 
 ### Data and secrets
