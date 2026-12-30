@@ -47,8 +47,8 @@ public record ClaimResponse
     /// <summary>The amount received so far.</summary>
     public decimal PaidAmount { get; init; }
 
-    /// <summary>The amount still unpaid: billed minus paid.</summary>
-    public decimal Balance => BilledAmount - PaidAmount;
+    /// <summary>The amount still owed: billed minus paid, or 0 once the claim is Paid or WrittenOff.</summary>
+    public decimal Balance => ClaimBalance.Calculate(Status, BilledAmount, PaidAmount);
 
     /// <summary>Submitted, Denied, Appealed, Paid or WrittenOff.</summary>
     public string Status { get; init; } = string.Empty;

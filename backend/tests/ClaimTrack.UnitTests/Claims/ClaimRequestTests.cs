@@ -1,13 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 
+using ClaimTrack.Contracts.Claims;
 using ClaimTrack.Contracts.Claims.Requests;
+using ClaimTrack.Services.Common;
 
 namespace ClaimTrack.UnitTests.Claims;
 
 /// <summary>Checks the validation rules on the claim requests.</summary>
 public class ClaimRequestTests
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    private static readonly DateOnly Today = new(2026, 6, 15);
+
+    // 1:00 AM on 15 June in India, which is still 14 June in UTC.
+    private static readonly TimeProvider Clock = new FixedClock(new DateTimeOffset(2026, 6, 14, 19, 30, 0, TimeSpan.Zero));
 
     private static readonly CreateClaimRequest ValidCreate = new()
     {
@@ -37,13 +42,13 @@ public class ClaimRequestTests
     }
 
     [Fact]
-    public void Create_SubmittedDateLeftOut_DefaultsToToday()
+    public void Create_SubmittedDateLeftOut_IsValid()
     {
-        Assert.Equal(Today, new CreateClaimRequest().SubmittedDate);
+        Assert.Empty(InvalidFields(ValidCreate with { SubmittedDate = null }));
     }
 
     [Fact]
-    public void Create_ServiceAndSubmittedToday_IsValid()
+    public void Create_ServiceAndSubmittedTodayInIndia_IsValid()
     {
         Assert.Empty(InvalidFields(ValidCreate with { ServiceDate = Today, SubmittedDate = Today }));
     }
@@ -113,6 +118,12 @@ public class ClaimRequestTests
         Assert.Equal(20, request.PageSize);
     }
 
+    [Fact]
+    public void List_EveryStatus_IsValid()
+    {
+        Assert.All(ClaimStatuses.All, status => Assert.Empty(InvalidFields(new ClaimListRequest { Status = status })));
+    }
+
     [Theory]
     [InlineData(0, 20, null, "Page")]
     [InlineData(1, 0, null, "PageSize")]
@@ -131,7 +142,19 @@ public class ClaimRequestTests
     private static string[] InvalidFields(object request)
     {
         var results = new List<ValidationResult>();
-        Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
+        Validator.TryValidateObject(request, new ValidationContext(request, new ClockServices(), items: null), results, validateAllProperties: true);
         return results.SelectMany(r => r.MemberNames).Distinct().Order().ToArray();
+    }
+
+    /// <summary>Gives the validation rules the fixed clock, as the app's services do at run time.</summary>
+    private sealed class ClockServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(TimeProvider) ? Clock : null;
+    }
+
+    /// <summary>The India business clock, stopped at one moment.</summary>
+    private sealed class FixedClock(DateTimeOffset utcNow) : BusinessTimeProvider(TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata"))
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 }

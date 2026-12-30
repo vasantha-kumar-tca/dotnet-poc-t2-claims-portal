@@ -1,7 +1,11 @@
 -- usp_Claims_GetWorkQueue: one page of open claims, most urgent first.
 -- A NULL filter means "don't filter by this". The proc doesn't check roles:
 -- the API must pass @AssignedToUserId for a Biller.
+-- @BusinessDate is today in the billing team's time zone (India). The API passes it in, because the
+-- database server's clock may be in UTC. Compare it only with date columns such as AppealDeadline,
+-- not with the UTC columns CreatedAt and UpdatedAt.
 CREATE OR ALTER PROCEDURE dbo.usp_Claims_GetWorkQueue
+    @BusinessDate     date,
     @AssignedToUserId int           = NULL,
     @Status           varchar(20)   = NULL,
     @PayerId          int           = NULL,
@@ -11,8 +15,6 @@ CREATE OR ALTER PROCEDURE dbo.usp_Claims_GetWorkQueue
 AS
 BEGIN
     SET NOCOUNT ON;
-
-    DECLARE @Today date = CAST(SYSDATETIME() AS date);
 
     SELECT
         c.ClaimId,
@@ -25,7 +27,7 @@ BEGIN
         c.PaidAmount,
         c.BilledAmount - c.PaidAmount       AS Balance,
         d.AppealDeadline,
-        CAST(CASE WHEN c.Status = 'Denied' AND d.AppealDeadline < @Today THEN 1 ELSE 0 END AS bit) AS IsOverdue,
+        CAST(CASE WHEN c.Status = 'Denied' AND d.AppealDeadline < @BusinessDate THEN 1 ELSE 0 END AS bit) AS IsOverdue,
         u.DisplayName                       AS AssignedTo,
         COUNT(*) OVER ()                    AS TotalCount -- matching claims on all pages
     FROM dbo.Claims AS c

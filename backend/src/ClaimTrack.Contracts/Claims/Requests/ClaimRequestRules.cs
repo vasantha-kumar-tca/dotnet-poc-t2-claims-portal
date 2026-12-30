@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
+using ClaimTrack.Contracts.Common;
+
 namespace ClaimTrack.Contracts.Claims.Requests;
 
 /// <summary>Date and amount rules shared by claim create and edit.</summary>
@@ -12,10 +14,15 @@ internal static class ClaimRequestRules
     /// <param name="serviceDate">The day the patient received care.</param>
     /// <param name="submittedDate">The day the claim was sent to the payer.</param>
     /// <param name="billedAmount">The amount charged to the payer.</param>
+    /// <param name="validationContext">Supplies the clock that decides what today is.</param>
     /// <returns>One error for each broken rule, or none if the values are valid.</returns>
-    public static IEnumerable<ValidationResult> Validate(DateOnly? serviceDate, DateOnly? submittedDate, decimal? billedAmount)
+    public static IEnumerable<ValidationResult> Validate(
+        DateOnly? serviceDate, DateOnly? submittedDate, decimal? billedAmount, ValidationContext validationContext)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        // Fail if the clock is missing. The server's own date can be a day off for the billing team.
+        var clock = (TimeProvider?)validationContext.GetService(typeof(TimeProvider))
+            ?? throw new InvalidOperationException("A TimeProvider must be registered to validate claim dates.");
+        var today = clock.GetToday();
 
         if (serviceDate > today)
         {

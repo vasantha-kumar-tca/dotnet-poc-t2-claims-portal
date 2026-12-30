@@ -115,6 +115,8 @@ Dapper:
 Both:
 - Use async methods throughout, and pass the `CancellationToken` from the controller down.
 - Use `DateOnly` for `date` columns and `decimal` for money.
+- Columns ending in `At` are moments, always in UTC. Columns ending in `Date` or `Deadline`, and `DateOfBirth`, are calendar days with no time zone. Save them as entered and never convert them.
+- "Today" is the date in the billing team's time zone (the `BusinessTimeZone` setting). In C#, inject `TimeProvider` and call `GetToday()`; don't use `DateTime.Today`. Pass it to stored procedures as `@BusinessDate`; don't use the database server's date.
 
 ### Code
 - C# style follows [.editorconfig](.editorconfig). The Angular app has its own `.editorconfig` and `.prettierrc`.

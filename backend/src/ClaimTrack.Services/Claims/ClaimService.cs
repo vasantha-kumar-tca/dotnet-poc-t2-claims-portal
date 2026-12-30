@@ -1,3 +1,4 @@
+using ClaimTrack.Contracts.Claims;
 using ClaimTrack.Contracts.Claims.Requests;
 using ClaimTrack.Contracts.Claims.Responses;
 using ClaimTrack.Contracts.Common;
@@ -13,13 +14,13 @@ namespace ClaimTrack.Services.Claims;
 /// <summary>Manages claims in the database with EF Core.</summary>
 public class ClaimService : IClaimService
 {
-    private const string SubmittedStatus = "Submitted";
-
     private readonly ClaimTrackContext _dbContext;
+    private readonly TimeProvider _clock;
 
-    public ClaimService(ClaimTrackContext dbContext)
+    public ClaimService(ClaimTrackContext dbContext, TimeProvider clock)
     {
         _dbContext = dbContext;
+        _clock = clock;
     }
 
     /// <inheritdoc />
@@ -101,10 +102,10 @@ public class ClaimService : IClaimService
             Payer = payer,
             AssignedToUser = assignee,
             ServiceDate = request.ServiceDate!.Value,
-            SubmittedDate = request.SubmittedDate,
+            SubmittedDate = request.SubmittedDate ?? _clock.GetToday(),
             BilledAmount = request.BilledAmount!.Value,
             PaidAmount = 0,
-            Status = SubmittedStatus
+            Status = ClaimStatuses.Submitted
         };
 
         _dbContext.Claims.Add(claim);
@@ -132,7 +133,7 @@ public class ClaimService : IClaimService
             return NotFound();
         }
 
-        if (claim.Status != SubmittedStatus)
+        if (claim.Status != ClaimStatuses.Submitted)
         {
             return NotSubmitted();
         }
@@ -195,7 +196,7 @@ public class ClaimService : IClaimService
             return NotFound();
         }
 
-        if (claim.Status != SubmittedStatus)
+        if (claim.Status != ClaimStatuses.Submitted)
         {
             return NotSubmitted();
         }

@@ -140,6 +140,8 @@ Any other change is rejected with a message. Paid and WrittenOff can't be change
 
 The paid amount must be greater than 0 and no more than the billed amount.
 
+Marking a claim Paid means it is settled. Any difference from the billed amount is not collected, so the balance becomes 0.
+
 ---
 
 ## 5. Features
@@ -289,6 +291,7 @@ There's no screen for this.
 | Validation | The server checks every rule, even when the screen has already checked it. Errors name the field they belong to. |
 | Permissions | The server enforces every restriction in section 2. Hiding an action on screen is not enough. |
 | Edit conflicts | Saving or deleting a payer or claim is refused if another user saved the same record after it was opened. The user is asked to reload. |
+| Dates | "Today" is the current date in the billing team's time zone (India), wherever the server runs. This applies to date checks, default dates and overdue flags. |
 | Money | Amounts have at most 2 decimal places. |
 | Related changes | A denial or appeal and the claim status change it causes are saved together, or not at all. |
 

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace ClaimTrack.Contracts.Claims.Requests;
 
 /// <summary>Paging and filters for the claims list. A filter that is left out matches every claim.</summary>
-public record ClaimListRequest
+public record ClaimListRequest : IValidatableObject
 {
     /// <summary>The page to get, starting at 1.</summary>
     [Range(1, 1_000_000)]
@@ -13,11 +13,19 @@ public record ClaimListRequest
     [Range(1, 100)]
     public int PageSize { get; init; } = 20;
 
-    /// <summary>Only claims with this status.</summary>
-    [AllowedValues(null, "Submitted", "Denied", "Appealed", "Paid", "WrittenOff",
-        ErrorMessage = "Status must be Submitted, Denied, Appealed, Paid or WrittenOff.")]
+    /// <summary>Only claims with this status: Submitted, Denied, Appealed, Paid or WrittenOff.</summary>
     public string? Status { get; init; }
 
     /// <summary>Only claims billed to this payer.</summary>
     public int? PayerId { get; init; }
+
+    /// <summary>Checks that the status is a known one.</summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Status is not null && !ClaimStatuses.All.Contains(Status))
+        {
+            yield return new ValidationResult(
+                $"Status must be one of: {string.Join(", ", ClaimStatuses.All)}.", [nameof(Status)]);
+        }
+    }
 }

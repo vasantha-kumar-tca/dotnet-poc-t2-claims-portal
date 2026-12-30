@@ -33,5 +33,5 @@ public record UpdateClaimRequest : IValidatableObject
 
     /// <summary>Checks the rules that attributes can't express, such as comparing the two dates.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount);
+        ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount, validationContext);
 }

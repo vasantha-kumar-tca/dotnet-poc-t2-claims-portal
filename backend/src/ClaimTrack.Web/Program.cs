@@ -1,6 +1,7 @@
 using ClaimTrack.Data;
 using ClaimTrack.Data.Reports;
 using ClaimTrack.Services.Claims;
+using ClaimTrack.Services.Common;
 using ClaimTrack.Services.Payers;
 using ClaimTrack.Services.Reports;
 using ClaimTrack.Services.Users;
@@ -18,6 +19,11 @@ var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
 builder.Services.Configure<DatabaseOptions>(options => options.ConnectionString = connectionString);
 builder.Services.AddDbContext<ClaimTrackContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IReportQueries, ReportQueries>();
+
+// Read at startup, so a missing or unknown time zone stops the app instead of giving wrong dates.
+var businessTimeZone = builder.Configuration["BusinessTimeZone"]
+    ?? throw new InvalidOperationException("The BusinessTimeZone setting is missing.");
+builder.Services.AddSingleton<TimeProvider>(new BusinessTimeProvider(TimeZoneInfo.FindSystemTimeZoneById(businessTimeZone)));
 
 builder.Services.AddScoped<IPayerService, PayerService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();

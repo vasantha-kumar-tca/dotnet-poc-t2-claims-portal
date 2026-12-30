@@ -23,8 +23,8 @@ public record CreateClaimRequest : IValidatableObject
     [Required]
     public DateOnly? ServiceDate { get; init; }
 
-    /// <summary>The day the claim was sent to the payer. Defaults to today.</summary>
-    public DateOnly SubmittedDate { get; init; } = DateOnly.FromDateTime(DateTime.Today);
+    /// <summary>The day the claim was sent to the payer. Today if left out.</summary>
+    public DateOnly? SubmittedDate { get; init; }
 
     /// <summary>The amount charged to the payer.</summary>
     [Required]
@@ -32,5 +32,5 @@ public record CreateClaimRequest : IValidatableObject
 
     /// <summary>Checks the rules that attributes can't express, such as comparing the two dates.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount);
+        ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount, validationContext);
 }

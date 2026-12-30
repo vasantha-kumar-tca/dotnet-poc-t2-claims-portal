@@ -93,6 +93,15 @@ erDiagram
 
 The number at the start of a note is the column's length or precision. Columns are `NOT NULL` unless marked nullable. Every `PK` is an `IDENTITY` column.
 
+**Dates and times:**
+
+| Columns | Type | Meaning |
+|---|---|---|
+| `CreatedAt`, `UpdatedAt` | `datetime2` | An exact moment, in UTC |
+| `ServiceDate`, `SubmittedDate`, `DeniedDate`, `AppealDeadline`, `AppealDate`, `DateOfBirth` | `date` | A calendar day with no time zone, saved as entered or calculated |
+
+Checks against "today", such as whether an appeal deadline has passed, use the current date in the billing team's time zone (India), not the server's date or the UTC date.
+
 **Sequence:** `dbo.ClaimNumberSequence` supplies `Claims.ClaimNumber` (see D2).
 
 ## Relationships
