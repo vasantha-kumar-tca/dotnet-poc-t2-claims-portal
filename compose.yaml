@@ -1,0 +1,48 @@
+# Runs the API and its database in containers, for local development only. See README.md.
+name: claimtrack
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Copy .env.example to .env and set the password}
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Creates the database, or applies the scripts it hasn't had yet, then exits.
+  db-migrate:
+    build:
+      context: ./backend
+      target: migrator
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__ClaimTrack: &connection Server=db;Database=ClaimTrack;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+    volumes:
+      - ./db:/db:ro
+
+  web:
+    build:
+      context: ./backend
+      target: web
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__ClaimTrack: *connection
+    # Reachable from this computer only, because the API has no sign-in yet.
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  db-data:

@@ -75,6 +75,36 @@ The app runs at https://localhost:7197 (http://localhost:5088). If your browser 
 
 The development connection string in `src/ClaimTrack.Web/appsettings.Development.json` points to LocalDB (`(localdb)\MSSQLLocalDB`, database `ClaimTrack`).
 
+### Run with Docker instead
+
+This runs the API and a SQL Server 2022 container together, without the .NET SDK or LocalDB. It needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Linux containers.
+
+From the repository root, copy the settings file, then set `MSSQL_SA_PASSWORD` in `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Build and start everything:
+
+```powershell
+docker compose up --build
+```
+
+The first start creates the database with its seed data. Later starts apply any new scripts in `db/` and keep the data. The API then runs at http://localhost:8080/swagger. This database is separate from the LocalDB one.
+
+Stop the containers and keep the data:
+
+```powershell
+docker compose down
+```
+
+To start again with a new database or to change the password, remove its volume and start again. **This deletes all the container database's data:**
+
+```powershell
+docker compose down --volumes
+```
+
 ### Run the tests
 
 From the repository root:
