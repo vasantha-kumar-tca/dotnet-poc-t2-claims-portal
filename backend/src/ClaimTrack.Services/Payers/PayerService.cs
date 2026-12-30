@@ -80,7 +80,7 @@ public class PayerService : IPayerService
             PayerCode = code,
             PayerType = request.Type,
             Name = name,
-            Phone = request.Phone,
+            Phone = CleanPhone(request.Phone),
             AppealWindowDays = request.AppealWindowDays,
             IsActive = request.IsActive
         };
@@ -126,7 +126,7 @@ public class PayerService : IPayerService
         payer.PayerCode = code;
         payer.PayerType = request.Type;
         payer.Name = name;
-        payer.Phone = request.Phone;
+        payer.Phone = CleanPhone(request.Phone);
         payer.IsActive = request.IsActive!.Value;
         payer.AppealWindowDays = request.AppealWindowDays!.Value;
         payer.UpdatedAt = DateTime.UtcNow;
@@ -188,11 +188,14 @@ public class PayerService : IPayerService
         return new ServiceResult(ResultStatus.Success);
     }
 
+    /// <summary>Trims the phone number. A blank one is saved as null, which means it isn't known.</summary>
+    private static string? CleanPhone(string? phone) => string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+
     private static ServiceResult<PayerResponse> DuplicateCode() =>
-        new(ResultStatus.Duplicate, Message: "A payer with this code already exists.", Field: nameof(CreatePayerRequest.Code));
+        new(ResultStatus.Duplicate, FieldErrors: [new(nameof(CreatePayerRequest.Code), "A payer with this code already exists.")]);
 
     private static ServiceResult<PayerResponse> DuplicateName() =>
-        new(ResultStatus.Duplicate, Message: "A payer with this name already exists.", Field: nameof(CreatePayerRequest.Name));
+        new(ResultStatus.Duplicate, FieldErrors: [new(nameof(CreatePayerRequest.Name), "A payer with this name already exists.")]);
 
     private static ServiceResult<PayerResponse> NotFound() =>
         new(ResultStatus.NotFound, Message: "The payer does not exist.");

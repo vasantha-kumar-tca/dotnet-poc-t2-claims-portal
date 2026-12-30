@@ -89,6 +89,14 @@ public class ClaimRequestTests
             InvalidFields(ValidCreate with { ServiceDate = tomorrow, SubmittedDate = tomorrow }));
     }
 
+    [Fact]
+    public void Create_MissingAndWrongValues_AreAllReported()
+    {
+        var request = new CreateClaimRequest { ServiceDate = Today, SubmittedDate = Today.AddDays(-1), BilledAmount = -5 };
+
+        Assert.Equal(["AssignedToUserId", "BilledAmount", "PatientId", "PayerId", "SubmittedDate"], InvalidFields(request));
+    }
+
     [Theory]
     [InlineData("0.01")]
     [InlineData("9999999999.99")]

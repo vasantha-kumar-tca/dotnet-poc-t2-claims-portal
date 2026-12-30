@@ -79,7 +79,7 @@ public class PayersController : ControllerBase
     [ProducesResponseType<PayerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Update(
@@ -139,9 +139,13 @@ public class PayersController : ControllerBase
             return Problem(detail: result.Message, statusCode: StatusCodes.Status412PreconditionFailed);
         }
 
-        if (result.Field is not null)
+        if (result.FieldErrors is { } fieldErrors)
         {
-            ModelState.AddModelError(result.Field, result.Message ?? "The value is not valid.");
+            foreach (var error in fieldErrors)
+            {
+                ModelState.AddModelError(error.Field, error.Message);
+            }
+
             return ValidationProblem(statusCode: StatusCodes.Status409Conflict, modelStateDictionary: ModelState);
         }
 

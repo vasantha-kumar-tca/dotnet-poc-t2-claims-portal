@@ -14,6 +14,9 @@ namespace ClaimTrack.Services.Claims;
 /// <summary>Manages claims in the database with EF Core.</summary>
 public class ClaimService : IClaimService
 {
+    private static readonly FieldError PayerError =
+        new(nameof(CreateClaimRequest.PayerId), "The payer does not exist or is inactive.");
+
     private readonly ClaimTrackContext _dbContext;
     private readonly TimeProvider _clock;
 
@@ -48,8 +51,11 @@ public class ClaimService : IClaimService
                 SubmittedDate = c.SubmittedDate,
                 BilledAmount = c.BilledAmount,
                 PaidAmount = c.PaidAmount,
+                // Same rule as ClaimBalance, written so that EF Core can turn it into SQL.
+                Balance = c.Status == ClaimStatuses.Paid || c.Status == ClaimStatuses.WrittenOff ? 0 : c.BilledAmount - c.PaidAmount,
                 Status = c.Status,
-                AssignedTo = c.AssignedToUser!.DisplayName
+                AssignedTo = c.AssignedToUser!.DisplayName,
+                RowVersion = c.RowVersion
             })
             .ToListAsync(cancellationToken);
 
@@ -75,31 +81,21 @@ public class ClaimService : IClaimService
     public async Task<ServiceResult<ClaimResponse>> CreateAsync(CreateClaimRequest request, CancellationToken cancellationToken)
     {
         var patient = await _dbContext.Patients.FindAsync([request.PatientId!.Value], cancellationToken);
-
-        if (patient is null)
-        {
-            return InvalidPatient();
-        }
-
         var payer = await _dbContext.Payers.FindAsync([request.PayerId!.Value], cancellationToken);
-
-        if (payer is not { IsActive: true })
-        {
-            return InvalidPayer();
-        }
-
         var assignee = await _dbContext.Users.FindAsync([request.AssignedToUserId!.Value], cancellationToken);
 
-        if (assignee is not { IsActive: true })
+        var errors = CheckReferences(patient, payer, assignee);
+
+        if (errors.Count > 0)
         {
-            return InvalidAssignee();
+            return Invalid(errors);
         }
 
         // The database assigns ClaimNumber from its sequence.
         var claim = new Claim
         {
-            Patient = patient,
-            Payer = payer,
+            Patient = patient!,
+            Payer = payer!,
             AssignedToUser = assignee,
             ServiceDate = request.ServiceDate!.Value,
             SubmittedDate = request.SubmittedDate ?? _clock.GetToday(),
@@ -117,7 +113,7 @@ public class ClaimService : IClaimService
         catch (DbUpdateException ex) when (IsMissingPayer(ex))
         {
             // Another user deleted the payer after the check above.
-            return InvalidPayer();
+            return Invalid([PayerError]);
         }
 
         return new ServiceResult<ClaimResponse>(ResultStatus.Success, ToResponse(claim));
@@ -139,28 +135,18 @@ public class ClaimService : IClaimService
         }
 
         var patient = await _dbContext.Patients.FindAsync([request.PatientId!.Value], cancellationToken);
-
-        if (patient is null)
-        {
-            return InvalidPatient();
-        }
-
         var payer = await _dbContext.Payers.FindAsync([request.PayerId!.Value], cancellationToken);
-
-        if (payer is not { IsActive: true })
-        {
-            return InvalidPayer();
-        }
-
         var assignee = await _dbContext.Users.FindAsync([request.AssignedToUserId!.Value], cancellationToken);
 
-        if (assignee is not { IsActive: true })
+        var errors = CheckReferences(patient, payer, assignee);
+
+        if (errors.Count > 0)
         {
-            return InvalidAssignee();
+            return Invalid(errors);
         }
 
-        claim.Patient = patient;
-        claim.Payer = payer;
+        claim.Patient = patient!;
+        claim.Payer = payer!;
         claim.AssignedToUser = assignee;
         claim.ServiceDate = request.ServiceDate!.Value;
         claim.SubmittedDate = request.SubmittedDate!.Value;
@@ -180,7 +166,7 @@ public class ClaimService : IClaimService
         catch (DbUpdateException ex) when (IsMissingPayer(ex))
         {
             // Another user deleted the payer after the check above.
-            return InvalidPayer();
+            return Invalid([PayerError]);
         }
 
         return new ServiceResult<ClaimResponse>(ResultStatus.Success, ToResponse(claim));
@@ -226,14 +212,35 @@ public class ClaimService : IClaimService
         ex.InnerException is SqlException { Number: SqlErrorNumbers.ForeignKeyViolation } sqlEx
         && sqlEx.Message.Contains("FK_Claims_Payers");
 
-    private static ServiceResult<ClaimResponse> InvalidPatient() =>
-        new(ResultStatus.Invalid, Message: "The patient does not exist.", Field: nameof(CreateClaimRequest.PatientId));
+    /// <summary>Checks all three, so the caller gets every error at once.</summary>
+    /// <remarks>
+    /// A payer or user deactivated between this check and the save still gets the claim. That is accepted: the result is
+    /// the same as deactivating them just after the save, and preventing it would mean locking both rows.
+    /// </remarks>
+    private static List<FieldError> CheckReferences(Patient? patient, Payer? payer, User? assignee)
+    {
+        var errors = new List<FieldError>();
 
-    private static ServiceResult<ClaimResponse> InvalidPayer() =>
-        new(ResultStatus.Invalid, Message: "The payer does not exist or is inactive.", Field: nameof(CreateClaimRequest.PayerId));
+        if (patient is null)
+        {
+            errors.Add(new FieldError(nameof(CreateClaimRequest.PatientId), "The patient does not exist."));
+        }
 
-    private static ServiceResult<ClaimResponse> InvalidAssignee() =>
-        new(ResultStatus.Invalid, Message: "The assigned user does not exist or is inactive.", Field: nameof(CreateClaimRequest.AssignedToUserId));
+        if (payer is not { IsActive: true })
+        {
+            errors.Add(PayerError);
+        }
+
+        if (assignee is not { IsActive: true })
+        {
+            errors.Add(new FieldError(nameof(CreateClaimRequest.AssignedToUserId), "The assigned user does not exist or is inactive."));
+        }
+
+        return errors;
+    }
+
+    private static ServiceResult<ClaimResponse> Invalid(IReadOnlyList<FieldError> errors) =>
+        new(ResultStatus.Invalid, FieldErrors: errors);
 
     private static ServiceResult<ClaimResponse> NotFound() =>
         new(ResultStatus.NotFound, Message: "The claim does not exist.");

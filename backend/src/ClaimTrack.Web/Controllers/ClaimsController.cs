@@ -142,7 +142,11 @@ public class ClaimsController : ControllerBase
 
         if (result.Status == ResultStatus.Invalid)
         {
-            ModelState.AddModelError(result.Field ?? string.Empty, result.Message ?? "The value is not valid.");
+            foreach (var error in result.FieldErrors ?? [])
+            {
+                ModelState.AddModelError(error.Field, error.Message);
+            }
+
             return ValidationProblem(ModelState);
         }
 

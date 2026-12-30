@@ -23,7 +23,7 @@ public interface IClaimService
     /// <summary>Creates a Submitted claim with the next claim number and a paid amount of 0.</summary>
     /// <param name="request">The new claim's details.</param>
     /// <param name="cancellationToken">Cancels the save if the request is aborted.</param>
-    /// <returns>Success with the saved claim, or Invalid naming the PatientId, PayerId or AssignedToUserId field.</returns>
+    /// <returns>Success with the saved claim, or Invalid with an error for each of PatientId, PayerId and AssignedToUserId at fault.</returns>
     Task<ServiceResult<ClaimResponse>> CreateAsync(CreateClaimRequest request, CancellationToken cancellationToken);
 
     /// <summary>Updates a Submitted claim if nobody else has changed it since it was opened.</summary>
@@ -33,7 +33,7 @@ public interface IClaimService
     /// <param name="cancellationToken">Cancels the save if the request is aborted.</param>
     /// <returns>
     /// Success with the saved claim and its new RowVersion; NotFound; NotSubmitted if the claim has moved on;
-    /// Invalid naming the PatientId, PayerId or AssignedToUserId field;
+    /// Invalid with an error for each of PatientId, PayerId and AssignedToUserId at fault;
     /// or ConcurrencyConflict if another user has changed the claim.
     /// </returns>
     Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, byte[] rowVersion, CancellationToken cancellationToken);

@@ -42,7 +42,7 @@ erDiagram
         varchar Mrn UK "20"
         nvarchar FirstName "50"
         nvarchar LastName "50"
-        date DateOfBirth "not in future"
+        date DateOfBirth "not in future, checked in ClaimTrack.Services"
         char Gender "1, M | F | U"
         int PayerId FK "primary insurance"
         varchar MemberId "30"
@@ -100,7 +100,7 @@ The number at the start of a note is the column's length or precision. Columns a
 | `CreatedAt`, `UpdatedAt` | `datetime2` | An exact moment, in UTC |
 | `ServiceDate`, `SubmittedDate`, `DeniedDate`, `AppealDeadline`, `AppealDate`, `DateOfBirth` | `date` | A calendar day with no time zone, saved as entered or calculated |
 
-Checks against "today", such as whether an appeal deadline has passed, use the current date in the billing team's time zone (India), not the server's date or the UTC date.
+Checks against "today", such as whether an appeal deadline has passed, use the current date in the billing team's time zone (India), not the server's date or the UTC date. The time zone is an application setting, so these rules are checked in code, not by CHECK constraints.
 
 **Sequence:** `dbo.ClaimNumberSequence` supplies `Claims.ClaimNumber` (see D2).
 

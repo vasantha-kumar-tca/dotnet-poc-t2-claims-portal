@@ -1,6 +1,6 @@
 namespace ClaimTrack.Contracts.Claims.Responses;
 
-/// <summary>A claim in the list. RowVersion is left out: an edit or delete starts from ClaimResponse, loaded by id.</summary>
+/// <summary>A claim in the list.</summary>
 public record ClaimListItem
 {
     /// <summary>The claim's id.</summary>
@@ -28,11 +28,17 @@ public record ClaimListItem
     public decimal PaidAmount { get; init; }
 
     /// <summary>The amount still owed: billed minus paid, or 0 once the claim is Paid or WrittenOff.</summary>
-    public decimal Balance => ClaimBalance.Calculate(Status, BilledAmount, PaidAmount);
+    public decimal Balance { get; init; }
 
     /// <summary>Submitted, Denied, Appealed, Paid or WrittenOff.</summary>
     public string Status { get; init; } = string.Empty;
 
     /// <summary>The name of the user who works the claim, or null if it is unassigned.</summary>
     public string? AssignedTo { get; init; }
+
+    /// <summary>
+    /// The version shown in this row, used to detect changes made by another user since the list was loaded.
+    /// To edit or delete the claim, send it in double quotes as the If-Match header.
+    /// </summary>
+    public byte[] RowVersion { get; init; } = [];
 }

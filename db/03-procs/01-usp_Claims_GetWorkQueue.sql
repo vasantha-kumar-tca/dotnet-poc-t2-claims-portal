@@ -4,6 +4,7 @@
 -- @BusinessDate is today in the billing team's time zone (India). The API passes it in, because the
 -- database server's clock may be in UTC. Compare it only with date columns such as AppealDeadline,
 -- not with the UTC columns CreatedAt and UpdatedAt.
+-- TotalCount is on each row, so a page past the end returns no rows and no total.
 CREATE OR ALTER PROCEDURE dbo.usp_Claims_GetWorkQueue
     @BusinessDate     date,
     @AssignedToUserId int           = NULL,
@@ -15,6 +16,10 @@ CREATE OR ALTER PROCEDURE dbo.usp_Claims_GetWorkQueue
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- %, _ and [ are wildcards in LIKE. Escape them, so they match only themselves.
+    DECLARE @SearchText nvarchar(200) =
+        REPLACE(REPLACE(REPLACE(REPLACE(@Search, N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'[', N'\[');
 
     SELECT
         c.ClaimId,
@@ -46,8 +51,8 @@ BEGIN
       AND (@Status  IS NULL OR c.Status  = @Status)
       AND (@PayerId IS NULL OR c.PayerId = @PayerId)
       AND (@Search  IS NULL
-           OR c.ClaimNumber LIKE @Search + N'%'
-           OR pat.FirstName + N' ' + pat.LastName LIKE N'%' + @Search + N'%')
+           OR c.ClaimNumber LIKE @SearchText + N'%' ESCAPE N'\'
+           OR pat.FirstName + N' ' + pat.LastName LIKE N'%' + @SearchText + N'%' ESCAPE N'\')
     ORDER BY
         CASE WHEN c.Status = 'Denied' THEN 0 ELSE 1 END,         -- denied claims first
         CASE WHEN c.Status = 'Denied' THEN d.AppealDeadline END, -- nearest deadline first

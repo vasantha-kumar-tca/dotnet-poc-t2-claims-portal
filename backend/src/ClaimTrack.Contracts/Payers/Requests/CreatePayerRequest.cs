@@ -5,8 +5,11 @@ namespace ClaimTrack.Contracts.Payers.Requests;
 /// <summary>The details of a new payer.</summary>
 public record CreatePayerRequest
 {
-    /// <summary>Short code that identifies the payer. It must be unique.</summary>
+    // The Code and Phone columns are varchar, which would save other characters as "?" without an error.
+
+    /// <summary>Short code that identifies the payer. It must be unique, and use only unaccented letters, digits, spaces and common symbols.</summary>
     [Required, StringLength(10)]
+    [RegularExpression("[ -~]*", ErrorMessage = "Code can only contain unaccented letters, digits, spaces and common symbols.")]
     public string Code { get; init; } = string.Empty;
 
     /// <summary>The payer's name. It must be unique.</summary>
@@ -21,6 +24,7 @@ public record CreatePayerRequest
 
     /// <summary>The payer's phone number, if known.</summary>
     [StringLength(20)]
+    [RegularExpression("[ -~]*", ErrorMessage = "Phone can only contain unaccented letters, digits, spaces and common symbols.")]
     public string? Phone { get; init; }
 
     /// <summary>Days after a denial in which an appeal can be filed. Defaults to 60.</summary>

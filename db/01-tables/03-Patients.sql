@@ -1,4 +1,6 @@
 -- Patients: synthetic data only. PayerId is the patient's primary insurance.
+-- DateOfBirth can't be in the future. ClaimTrack.Services must check that, because the database
+-- server's date can differ from the billing team's (India).
 -- Depends on: Payers
 CREATE TABLE dbo.Patients
 (
@@ -6,7 +8,7 @@ CREATE TABLE dbo.Patients
     Mrn         varchar(20)       NOT NULL CONSTRAINT UX_Patients_Mrn UNIQUE,
     FirstName   nvarchar(50)      NOT NULL,
     LastName    nvarchar(50)      NOT NULL,
-    DateOfBirth date              NOT NULL CONSTRAINT CK_Patients_DateOfBirth CHECK (DateOfBirth <= CAST(SYSDATETIME() AS date)),
+    DateOfBirth date              NOT NULL,
     Gender      char(1)           NOT NULL CONSTRAINT CK_Patients_Gender CHECK (Gender IN ('M', 'F', 'U')),
     PayerId     int               NOT NULL CONSTRAINT FK_Patients_Payers REFERENCES dbo.Payers (PayerId),
     MemberId    varchar(30)       NOT NULL,

@@ -52,6 +52,29 @@ public class PayerRequestTests
     }
 
     [Fact]
+    public void CodeAndPhone_CharactersTheDatabaseCannotStore_AreInvalid()
+    {
+        var update = new UpdatePayerRequest
+        {
+            Code = "日本",
+            Name = "Demo Health Plan",
+            Type = "Commercial",
+            Phone = "☎ 555-0199",
+            AppealWindowDays = 60,
+            IsActive = true
+        };
+
+        Assert.Equal(["Code", "Phone"], InvalidFields(ValidCreate with { Code = "日本", Phone = "☎ 555-0199" }));
+        Assert.Equal(["Code", "Phone"], InvalidFields(update));
+    }
+
+    [Fact]
+    public void Create_CodeAndPhoneWithSymbols_AreValid()
+    {
+        Assert.Empty(InvalidFields(ValidCreate with { Code = "BC/BS-1 A", Phone = "+1 (555) 010-1 x2" }));
+    }
+
+    [Fact]
     public void Create_UnknownType_IsInvalid()
     {
         Assert.Equal(["Type"], InvalidFields(ValidCreate with { Type = "Dental" }));

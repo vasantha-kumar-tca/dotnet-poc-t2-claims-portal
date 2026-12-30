@@ -1,10 +1,10 @@
 -- Seed: 500 claims (CLM-000001 to CLM-000500), oldest first, submitted over the past 12 months.
--- Dates count back from today, so the reports look current whenever this runs.
+-- Dates count back from today in the billing team's time zone (India), so the reports look current whenever this runs.
 -- Claims are only Submitted or Paid: the other statuses need a denial record, and denials aren't seeded.
 -- The % arithmetic spreads the values out but gives the same result on every run.
 SET NOCOUNT ON;
 
-DECLARE @Today date = CAST(SYSDATETIME() AS date);
+DECLARE @Today date = CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'India Standard Time' AS date);
 
 WITH Numbers AS
 (

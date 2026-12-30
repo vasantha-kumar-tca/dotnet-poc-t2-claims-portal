@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace ClaimTrack.Contracts.Claims.Requests;
 
 /// <summary>The details of a new claim.</summary>
-public record CreateClaimRequest : IValidatableObject
+public record CreateClaimRequest
 {
     // Nullable so that leaving out a value is an error, not a silent 0 or 0001-01-01.
 
@@ -21,16 +21,15 @@ public record CreateClaimRequest : IValidatableObject
 
     /// <summary>The day the patient received care.</summary>
     [Required]
+    [CustomValidation(typeof(ClaimRequestRules), nameof(ClaimRequestRules.CheckServiceDate))]
     public DateOnly? ServiceDate { get; init; }
 
     /// <summary>The day the claim was sent to the payer. Today if left out.</summary>
+    [CustomValidation(typeof(ClaimRequestRules), nameof(ClaimRequestRules.CheckSubmittedDate))]
     public DateOnly? SubmittedDate { get; init; }
 
     /// <summary>The amount charged to the payer.</summary>
     [Required]
+    [CustomValidation(typeof(ClaimRequestRules), nameof(ClaimRequestRules.CheckBilledAmount))]
     public decimal? BilledAmount { get; init; }
-
-    /// <summary>Checks the rules that attributes can't express, such as comparing the two dates.</summary>
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount, validationContext);
 }

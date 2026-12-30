@@ -1,6 +1,7 @@
 namespace ClaimTrack.Contracts.Claims;
 
 /// <summary>Works out what is still owed on a claim.</summary>
+/// <remarks>The claims list repeats this rule in its query, so that SQL Server can sort and total by balance. Change both together.</remarks>
 internal static class ClaimBalance
 {
     /// <summary>Gets billed minus paid for an open claim. A closed claim is settled, so nothing is owed on it.</summary>
