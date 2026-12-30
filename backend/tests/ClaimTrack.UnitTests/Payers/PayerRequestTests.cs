@@ -62,7 +62,7 @@ public class PayerRequestTests
     {
         var request = new UpdatePayerRequest { Code = "DEMO", Name = "Demo Health Plan", Type = "Commercial" };
 
-        Assert.Equal(["AppealWindowDays", "IsActive", "RowVersion"], InvalidFields(request));
+        Assert.Equal(["AppealWindowDays", "IsActive"], InvalidFields(request));
     }
 
     private static string[] InvalidFields(object request)

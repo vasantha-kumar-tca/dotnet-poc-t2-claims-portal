@@ -14,7 +14,7 @@ public interface IClaimService
     /// <returns>The claims on that page and the number of matching claims on all pages.</returns>
     Task<PagedResult<ClaimListItem>> GetClaimsAsync(ClaimListRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Gets one claim with its denials and appeals, and the RowVersion needed to edit it.</summary>
+    /// <summary>Gets one claim with its denials and appeals, and the RowVersion needed to edit or delete it.</summary>
     /// <param name="id">The claim's id.</param>
     /// <param name="cancellationToken">Cancels the query if the request is aborted.</param>
     /// <returns>The claim, or null if it doesn't exist.</returns>
@@ -28,21 +28,23 @@ public interface IClaimService
 
     /// <summary>Updates a Submitted claim if nobody else has changed it since it was opened.</summary>
     /// <param name="id">The claim's id.</param>
-    /// <param name="request">The new values, with the RowVersion from when the claim was opened.</param>
+    /// <param name="request">The new values.</param>
+    /// <param name="rowVersion">The version from when the claim was opened.</param>
     /// <param name="cancellationToken">Cancels the save if the request is aborted.</param>
     /// <returns>
     /// Success with the saved claim and its new RowVersion; NotFound; NotSubmitted if the claim has moved on;
     /// Invalid naming the PatientId, PayerId or AssignedToUserId field;
     /// or ConcurrencyConflict if another user has changed the claim.
     /// </returns>
-    Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, CancellationToken cancellationToken);
+    Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, byte[] rowVersion, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a Submitted claim.</summary>
+    /// <summary>Deletes a Submitted claim if nobody else has changed it since it was opened.</summary>
     /// <param name="id">The claim's id.</param>
+    /// <param name="rowVersion">The version from when the claim was opened.</param>
     /// <param name="cancellationToken">Cancels the delete if the request is aborted.</param>
     /// <returns>
     /// Success; NotFound; NotSubmitted if the claim has moved on;
-    /// or ConcurrencyConflict if another user changed the claim during the delete.
+    /// or ConcurrencyConflict if another user has changed the claim.
     /// </returns>
-    Task<ServiceResult> DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<ServiceResult> DeleteAsync(int id, byte[] rowVersion, CancellationToken cancellationToken);
 }

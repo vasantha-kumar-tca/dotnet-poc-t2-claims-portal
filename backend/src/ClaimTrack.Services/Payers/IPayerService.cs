@@ -13,7 +13,7 @@ public interface IPayerService
     /// <returns>The payers, or an empty list if there are none.</returns>
     Task<IReadOnlyList<PayerListItem>> GetAllAsync(bool activeOnly, CancellationToken cancellationToken);
 
-    /// <summary>Gets one payer, including the RowVersion needed to edit it.</summary>
+    /// <summary>Gets one payer, including the RowVersion needed to edit or delete it.</summary>
     /// <param name="id">The payer's id.</param>
     /// <param name="cancellationToken">Cancels the query if the request is aborted.</param>
     /// <returns>The payer, or null if it doesn't exist.</returns>
@@ -27,20 +27,22 @@ public interface IPayerService
 
     /// <summary>Updates a payer if nobody else has changed it since it was opened.</summary>
     /// <param name="id">The payer's id.</param>
-    /// <param name="request">The new values, with the RowVersion from when the payer was opened.</param>
+    /// <param name="request">The new values.</param>
+    /// <param name="rowVersion">The version from when the payer was opened.</param>
     /// <param name="cancellationToken">Cancels the save if the request is aborted.</param>
     /// <returns>
     /// Success with the saved payer and its new RowVersion; NotFound; Duplicate naming the Code or Name field;
     /// or ConcurrencyConflict if another user has changed the payer.
     /// </returns>
-    Task<ServiceResult<PayerResponse>> UpdateAsync(int id, UpdatePayerRequest request, CancellationToken cancellationToken);
+    Task<ServiceResult<PayerResponse>> UpdateAsync(int id, UpdatePayerRequest request, byte[] rowVersion, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a payer that has no patients or claims.</summary>
+    /// <summary>Deletes a payer that has no patients or claims, if nobody else has changed it since it was opened.</summary>
     /// <param name="id">The payer's id.</param>
+    /// <param name="rowVersion">The version from when the payer was opened.</param>
     /// <param name="cancellationToken">Cancels the delete if the request is aborted.</param>
     /// <returns>
     /// Success; NotFound; InUse if the payer has patients or claims;
-    /// or ConcurrencyConflict if another user changed the payer during the delete.
+    /// or ConcurrencyConflict if another user has changed the payer.
     /// </returns>
-    Task<ServiceResult> DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<ServiceResult> DeleteAsync(int id, byte[] rowVersion, CancellationToken cancellationToken);
 }

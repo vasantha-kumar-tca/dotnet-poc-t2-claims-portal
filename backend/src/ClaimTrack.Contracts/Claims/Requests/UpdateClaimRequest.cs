@@ -31,10 +31,6 @@ public record UpdateClaimRequest : IValidatableObject
     [Required]
     public decimal? BilledAmount { get; init; }
 
-    /// <summary>The version from when the record was opened, used to detect changes made by another user.</summary>
-    [Required]
-    public byte[]? RowVersion { get; init; }
-
     /// <summary>Checks the rules that attributes can't express, such as comparing the two dates.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ClaimRequestRules.Validate(ServiceDate, SubmittedDate, BilledAmount);

@@ -101,7 +101,7 @@ public class PayerService : IPayerService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult<PayerResponse>> UpdateAsync(int id, UpdatePayerRequest request, CancellationToken cancellationToken)
+    public async Task<ServiceResult<PayerResponse>> UpdateAsync(int id, UpdatePayerRequest request, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var payer = await _dbContext.Payers.FindAsync([id], cancellationToken);
 
@@ -131,7 +131,7 @@ public class PayerService : IPayerService
         payer.AppealWindowDays = request.AppealWindowDays!.Value;
         payer.UpdatedAt = DateTime.UtcNow;
 
-        _dbContext.Entry(payer).Property(p => p.RowVersion).OriginalValue = request.RowVersion!;
+        _dbContext.Entry(payer).Property(p => p.RowVersion).OriginalValue = rowVersion;
 
         try
         {
@@ -151,7 +151,7 @@ public class PayerService : IPayerService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<ServiceResult> DeleteAsync(int id, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var payer = await _dbContext.Payers.FindAsync([id], cancellationToken);
 
@@ -168,6 +168,7 @@ public class PayerService : IPayerService
             return InUse();
         }
 
+        _dbContext.Entry(payer).Property(p => p.RowVersion).OriginalValue = rowVersion;
         _dbContext.Payers.Remove(payer);
 
         try

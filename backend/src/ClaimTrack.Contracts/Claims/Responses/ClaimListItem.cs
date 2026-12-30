@@ -1,6 +1,6 @@
 namespace ClaimTrack.Contracts.Claims.Responses;
 
-/// <summary>A claim in the list. RowVersion is left out: an edit starts from ClaimResponse, loaded by id.</summary>
+/// <summary>A claim in the list. RowVersion is left out: an edit or delete starts from ClaimResponse, loaded by id.</summary>
 public record ClaimListItem
 {
     /// <summary>The claim's id.</summary>

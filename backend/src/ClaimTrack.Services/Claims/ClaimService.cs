@@ -123,7 +123,7 @@ public class ClaimService : IClaimService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, CancellationToken cancellationToken)
+    public async Task<ServiceResult<ClaimResponse>> UpdateAsync(int id, UpdateClaimRequest request, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var claim = await _dbContext.Claims.FindAsync([id], cancellationToken);
 
@@ -166,7 +166,7 @@ public class ClaimService : IClaimService
         claim.BilledAmount = request.BilledAmount!.Value;
         claim.UpdatedAt = DateTime.UtcNow;
 
-        _dbContext.Entry(claim).Property(c => c.RowVersion).OriginalValue = request.RowVersion!;
+        _dbContext.Entry(claim).Property(c => c.RowVersion).OriginalValue = rowVersion;
 
         try
         {
@@ -186,7 +186,7 @@ public class ClaimService : IClaimService
     }
 
     /// <inheritdoc />
-    public async Task<ServiceResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<ServiceResult> DeleteAsync(int id, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var claim = await _dbContext.Claims.FindAsync([id], cancellationToken);
 
@@ -200,6 +200,7 @@ public class ClaimService : IClaimService
             return NotSubmitted();
         }
 
+        _dbContext.Entry(claim).Property(c => c.RowVersion).OriginalValue = rowVersion;
         _dbContext.Claims.Remove(claim);
 
         try

@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace ClaimTrack.Contracts.Payers.Responses;
 
-/// <summary>One payer, with the RowVersion needed to edit it.</summary>
+/// <summary>One payer, with the RowVersion needed to edit or delete it.</summary>
 public record PayerResponse
 {
     /// <summary>The payer's id.</summary>
@@ -24,6 +26,7 @@ public record PayerResponse
     /// <summary>Whether new claims can be billed to this payer.</summary>
     public bool IsActive { get; init; }
 
-    /// <summary>The current version. Send it back on update to detect changes made by another user.</summary>
+    /// <summary>The current version, used to detect changes made by another user. The API sends it as the ETag header, not in the body.</summary>
+    [JsonIgnore]
     public byte[] RowVersion { get; init; } = [];
 }

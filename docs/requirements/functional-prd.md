@@ -166,7 +166,7 @@ Supervisors maintain the list of payers.
 | F1.3 | Edit a payer. |
 | F1.4 | Fields: code (required, max 10, unique), name (required, max 100, unique), type (Commercial, Medicare, Medicaid or Other), phone (optional), appeal window in days (1–365, default 60), active. |
 | F1.5 | Validation errors appear next to the field before the form is submitted, and again if the server rejects it. |
-| F1.6 | If another user saved the same payer after it was opened, the save is refused and the user is asked to reload. |
+| F1.6 | If another user saved the same payer after it was opened, the save or delete is refused and the user is asked to reload. |
 | F1.7 | Delete a payer that has no patients or claims. Otherwise the delete is refused, and the user is told to deactivate the payer instead. |
 
 **Acceptance:** A Supervisor can add a payer, see it in the list, edit it and see the change. A duplicate code shows an error on the code field.
@@ -274,11 +274,11 @@ There's no screen for this.
 |---|---|
 | F10.1 | Edit a Submitted claim's patient, payer, dates, billed amount and assigned user (an active Biller or Supervisor), with the same validation as F9. |
 | F10.2 | Delete a Submitted claim. |
-| F10.3 | If another user saved the same claim after it was opened, the save is refused and the user is asked to reload. |
+| F10.3 | If another user saved the same claim after it was opened, the save or delete is refused and the user is asked to reload. |
 
 There's no screen for this.
 
-**Acceptance:** Editing a Submitted claim saves the new values. Editing or deleting a claim in any other status is refused. Saving a version that another user has since changed is refused.
+**Acceptance:** Editing a Submitted claim saves the new values. Editing or deleting a claim in any other status is refused. Saving or deleting a claim that another user has changed since it was opened is refused.
 
 ---
 
@@ -288,7 +288,7 @@ There's no screen for this.
 |---|---|
 | Validation | The server checks every rule, even when the screen has already checked it. Errors name the field they belong to. |
 | Permissions | The server enforces every restriction in section 2. Hiding an action on screen is not enough. |
-| Edit conflicts | Saving a payer or claim edit is refused if another user saved the same record after it was opened. The user is asked to reload. |
+| Edit conflicts | Saving or deleting a payer or claim is refused if another user saved the same record after it was opened. The user is asked to reload. |
 | Money | Amounts have at most 2 decimal places. |
 | Related changes | A denial or appeal and the claim status change it causes are saved together, or not at all. |
 

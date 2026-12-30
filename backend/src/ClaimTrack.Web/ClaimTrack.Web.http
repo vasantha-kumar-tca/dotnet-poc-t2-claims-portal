@@ -19,8 +19,9 @@ Content-Type: application/json
   "appealWindowDays": 90
 }
 
-### Edit a payer (copy id and rowVersion from "Get one payer")
+### Edit a payer (copy the id and the ETag header, with its quotes, from "Get one payer")
 PUT {{HostAddress}}/api/payers/9
+If-Match: "AAAAAAAAAAA="
 Content-Type: application/json
 
 {
@@ -29,12 +30,12 @@ Content-Type: application/json
   "type": "Commercial",
   "phone": "555-0199",
   "appealWindowDays": 120,
-  "isActive": true,
-  "rowVersion": "AAAAAAAAAAA="
+  "isActive": true
 }
 
-### Delete a payer (refused if it has patients or claims)
+### Delete a payer (refused if it has patients or claims; needs the latest ETag)
 DELETE {{HostAddress}}/api/payers/9
+If-Match: "AAAAAAAAAAA="
 
 ### List active users (ids for assignedToUserId)
 GET {{HostAddress}}/api/users
@@ -60,8 +61,9 @@ Content-Type: application/json
   "billedAmount": 250.00
 }
 
-### Edit a claim (copy id and rowVersion from the created claim)
+### Edit a claim (copy the id and the ETag header, with its quotes, from the created claim)
 PUT {{HostAddress}}/api/claims/501
+If-Match: "AAAAAAAAAAA="
 Content-Type: application/json
 
 {
@@ -70,12 +72,12 @@ Content-Type: application/json
   "assignedToUserId": 2,
   "serviceDate": "2026-12-15",
   "submittedDate": "2026-12-16",
-  "billedAmount": 300.00,
-  "rowVersion": "AAAAAAAAAAA="
+  "billedAmount": 300.00
 }
 
-### Delete a claim (refused unless it is Submitted)
+### Delete a claim (refused unless it is Submitted; needs the latest ETag)
 DELETE {{HostAddress}}/api/claims/501
+If-Match: "AAAAAAAAAAA="
 
 ### Denial rate by payer (claims submitted in the date range)
 GET {{HostAddress}}/api/reports/denial-rate?fromDate=2026-01-01&toDate=2026-12-31

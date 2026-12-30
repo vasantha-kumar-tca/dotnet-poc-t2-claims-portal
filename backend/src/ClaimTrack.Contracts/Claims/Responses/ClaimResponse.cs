@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace ClaimTrack.Contracts.Claims.Responses;
 
-/// <summary>One claim with its denials and appeals, and the RowVersion needed to edit it.</summary>
+/// <summary>One claim with its denials and appeals, and the RowVersion needed to edit or delete it.</summary>
 public record ClaimResponse
 {
     /// <summary>The claim's id.</summary>
@@ -54,6 +56,7 @@ public record ClaimResponse
     /// <summary>The claim's denials, newest first.</summary>
     public IReadOnlyList<DenialResponse> Denials { get; init; } = [];
 
-    /// <summary>The current version. Send it back on update to detect changes made by another user.</summary>
+    /// <summary>The current version, used to detect changes made by another user. The API sends it as the ETag header, not in the body.</summary>
+    [JsonIgnore]
     public byte[] RowVersion { get; init; } = [];
 }

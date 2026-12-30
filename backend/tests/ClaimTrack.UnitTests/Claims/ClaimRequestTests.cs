@@ -27,7 +27,6 @@ public class ClaimRequestTests
         ServiceDate = Today.AddDays(-5),
         SubmittedDate = Today.AddDays(-2),
         BilledAmount = 250.00m,
-        RowVersion = [1],
     };
 
     [Fact]
@@ -61,7 +60,7 @@ public class ClaimRequestTests
     public void Update_RequiredValuesLeftOut_AreInvalid()
     {
         Assert.Equal(
-            ["AssignedToUserId", "BilledAmount", "PatientId", "PayerId", "RowVersion", "ServiceDate", "SubmittedDate"],
+            ["AssignedToUserId", "BilledAmount", "PatientId", "PayerId", "ServiceDate", "SubmittedDate"],
             InvalidFields(new UpdateClaimRequest()));
     }
 

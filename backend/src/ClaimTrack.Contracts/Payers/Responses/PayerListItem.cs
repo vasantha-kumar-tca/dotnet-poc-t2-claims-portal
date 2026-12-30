@@ -1,6 +1,6 @@
 namespace ClaimTrack.Contracts.Payers.Responses;
 
-/// <summary>A payer in the list. RowVersion is left out: an edit starts from PayerResponse, loaded by id.</summary>
+/// <summary>A payer in the list. RowVersion is left out: an edit or delete starts from PayerResponse, loaded by id.</summary>
 public record PayerListItem
 {
     /// <summary>The payer's id.</summary>

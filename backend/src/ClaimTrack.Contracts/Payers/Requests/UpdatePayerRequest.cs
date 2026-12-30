@@ -32,8 +32,4 @@ public record UpdatePayerRequest
     /// <summary>Whether new claims can be billed to this payer.</summary>
     [Required]
     public bool? IsActive { get; init; }
-
-    /// <summary>The version from when the record was opened, used to detect changes made by another user.</summary>
-    [Required]
-    public byte[]? RowVersion { get; init; }
 }

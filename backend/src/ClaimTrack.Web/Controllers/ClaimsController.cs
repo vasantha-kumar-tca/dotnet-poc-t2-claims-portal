@@ -31,7 +31,7 @@ public class ClaimsController : ControllerBase
         return Ok(await _claims.GetClaimsAsync(request, cancellationToken));
     }
 
-    /// <summary>Gets one claim with its denials and appeals, including the rowVersion needed to edit it.</summary>
+    /// <summary>Gets one claim with its denials and appeals, with the ETag needed to edit or delete it.</summary>
     /// <response code="200">The claim.</response>
     /// <response code="404">The claim does not exist.</response>
     [HttpGet("{id:int}")]
@@ -40,7 +40,14 @@ public class ClaimsController : ControllerBase
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var claim = await _claims.GetByIdAsync(id, cancellationToken);
-        return claim is null ? NotFound() : Ok(claim);
+
+        if (claim is null)
+        {
+            return NotFound();
+        }
+
+        this.SetETag(claim.RowVersion);
+        return Ok(claim);
     }
 
     /// <summary>Creates a claim.</summary>
@@ -52,47 +59,85 @@ public class ClaimsController : ControllerBase
     public async Task<IActionResult> Create(CreateClaimRequest request, CancellationToken cancellationToken)
     {
         var result = await _claims.CreateAsync(request, cancellationToken);
-        return result.Status == ResultStatus.Success
-            ? CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value)
-            : Failure(result);
+
+        if (result.Status != ResultStatus.Success)
+        {
+            return Failure(result);
+        }
+
+        this.SetETag(result.Value!.RowVersion);
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
-    /// <summary>Edits a Submitted claim.</summary>
-    /// <response code="200">The saved claim, with its new rowVersion.</response>
-    /// <response code="400">A field is missing or not valid.</response>
+    /// <summary>Edits a Submitted claim. Send its ETag in the If-Match header.</summary>
+    /// <response code="200">The saved claim, with its new ETag.</response>
+    /// <response code="400">A field is missing or not valid, or If-Match is not a valid ETag.</response>
     /// <response code="404">The claim does not exist.</response>
-    /// <response code="409">The claim is no longer Submitted, or another user has changed it.</response>
+    /// <response code="409">The claim is no longer Submitted.</response>
+    /// <response code="412">Another user has changed the claim since it was opened.</response>
+    /// <response code="428">The If-Match header is missing.</response>
     [HttpPut("{id:int}")]
     [ProducesResponseType<ClaimResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Update(int id, UpdateClaimRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Update(
+        int id, UpdateClaimRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        var result = await _claims.UpdateAsync(id, request, cancellationToken);
-        return result.Status == ResultStatus.Success ? Ok(result.Value) : Failure(result);
+        if (this.ReadIfMatch(ifMatch, out var rowVersion) is { } error)
+        {
+            return error;
+        }
+
+        var result = await _claims.UpdateAsync(id, request, rowVersion, cancellationToken);
+
+        if (result.Status != ResultStatus.Success)
+        {
+            return Failure(result);
+        }
+
+        this.SetETag(result.Value!.RowVersion);
+        return Ok(result.Value);
     }
 
-    /// <summary>Deletes a Submitted claim.</summary>
+    /// <summary>Deletes a Submitted claim. Send its ETag in the If-Match header.</summary>
     /// <response code="204">The claim was deleted.</response>
+    /// <response code="400">The If-Match header is not a valid ETag.</response>
     /// <response code="404">The claim does not exist.</response>
-    /// <response code="409">The claim is no longer Submitted, or another user changed it during the delete.</response>
+    /// <response code="409">The claim is no longer Submitted.</response>
+    /// <response code="412">Another user has changed the claim since it was opened.</response>
+    /// <response code="428">The If-Match header is missing.</response>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Delete(int id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        var result = await _claims.DeleteAsync(id, cancellationToken);
+        if (this.ReadIfMatch(ifMatch, out var rowVersion) is { } error)
+        {
+            return error;
+        }
+
+        var result = await _claims.DeleteAsync(id, rowVersion, cancellationToken);
         return result.Status == ResultStatus.Success ? NoContent() : Failure(result);
     }
 
-    /// <summary>Turns a refused operation into a 404, 409 or 400 response.</summary>
+    /// <summary>Turns a refused operation into a 404, 412, 409 or 400 response.</summary>
     private ActionResult Failure(ServiceResult result)
     {
         if (result.Status == ResultStatus.NotFound)
         {
             return NotFound();
+        }
+
+        if (result.Status == ResultStatus.ConcurrencyConflict)
+        {
+            return Problem(detail: result.Message, statusCode: StatusCodes.Status412PreconditionFailed);
         }
 
         if (result.Status == ResultStatus.Invalid)

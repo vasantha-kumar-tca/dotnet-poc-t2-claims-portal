@@ -101,7 +101,7 @@ EF Core:
 - Use `AsNoTracking()` for reads, and project to DTOs with `Select`. `Include` is fine when loading a single record. Never return entities from a service.
 - Load related data through the projection or `Include`. Don't turn on lazy loading or query inside a loop.
 - Filter, sort and page in the database, before `ToListAsync`. Paged queries need a unique final sort key.
-- For updates, load the entity, set the original `RowVersion`, change it and save. Don't use `Update()` on an entity built from a request.
+- For updates and deletes, load the entity, set the original `RowVersion` to the client's version, then change or remove it and save. The API sends the version as `ETag` and reads it from `If-Match`. Don't use `Update()` on an entity built from a request.
 - Set `UpdatedAt` in code on every update. The database default only applies on insert.
 - Call `SaveChangesAsync` once per operation, so related changes succeed or fail together.
 - Turn `DbUpdateConcurrencyException` and SQL errors 2601, 2627 (duplicate) and 547 (foreign key or check constraint) into service results. Let other errors through.

@@ -28,7 +28,7 @@ public class PayersController : ControllerBase
         return Ok(await _payers.GetAllAsync(activeOnly, cancellationToken));
     }
 
-    /// <summary>Gets one payer, including the rowVersion needed to edit it.</summary>
+    /// <summary>Gets one payer, with the ETag needed to edit or delete it.</summary>
     /// <response code="200">The payer.</response>
     /// <response code="404">The payer does not exist.</response>
     [HttpGet("{id:int}")]
@@ -37,7 +37,14 @@ public class PayersController : ControllerBase
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var payer = await _payers.GetByIdAsync(id, cancellationToken);
-        return payer is null ? NotFound() : Ok(payer);
+
+        if (payer is null)
+        {
+            return NotFound();
+        }
+
+        this.SetETag(payer.RowVersion);
+        return Ok(payer);
     }
 
     /// <summary>Creates a payer.</summary>
@@ -51,47 +58,85 @@ public class PayersController : ControllerBase
     public async Task<IActionResult> Create(CreatePayerRequest request, CancellationToken cancellationToken)
     {
         var result = await _payers.CreateAsync(request, cancellationToken);
-        return result.Status == ResultStatus.Success
-            ? CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value)
-            : Failure(result);
+
+        if (result.Status != ResultStatus.Success)
+        {
+            return Failure(result);
+        }
+
+        this.SetETag(result.Value!.RowVersion);
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
-    /// <summary>Edits a payer.</summary>
-    /// <response code="200">The saved payer, with its new rowVersion.</response>
-    /// <response code="400">A field is missing or not valid.</response>
+    /// <summary>Edits a payer. Send its ETag in the If-Match header.</summary>
+    /// <response code="200">The saved payer, with its new ETag.</response>
+    /// <response code="400">A field is missing or not valid, or If-Match is not a valid ETag.</response>
     /// <response code="404">The payer does not exist.</response>
-    /// <response code="409">Another payer has the same code or name, or another user has changed this payer.</response>
+    /// <response code="409">Another payer has the same code or name.</response>
+    /// <response code="412">Another user has changed the payer since it was opened.</response>
+    /// <response code="428">The If-Match header is missing.</response>
     [HttpPut("{id:int}")]
     [ProducesResponseType<PayerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Update(int id, UpdatePayerRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Update(
+        int id, UpdatePayerRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        var result = await _payers.UpdateAsync(id, request, cancellationToken);
-        return result.Status == ResultStatus.Success ? Ok(result.Value) : Failure(result);
+        if (this.ReadIfMatch(ifMatch, out var rowVersion) is { } error)
+        {
+            return error;
+        }
+
+        var result = await _payers.UpdateAsync(id, request, rowVersion, cancellationToken);
+
+        if (result.Status != ResultStatus.Success)
+        {
+            return Failure(result);
+        }
+
+        this.SetETag(result.Value!.RowVersion);
+        return Ok(result.Value);
     }
 
-    /// <summary>Deletes a payer that has no patients or claims.</summary>
+    /// <summary>Deletes a payer that has no patients or claims. Send its ETag in the If-Match header.</summary>
     /// <response code="204">The payer was deleted.</response>
+    /// <response code="400">The If-Match header is not a valid ETag.</response>
     /// <response code="404">The payer does not exist.</response>
-    /// <response code="409">The payer has patients or claims, or another user changed it during the delete.</response>
+    /// <response code="409">The payer has patients or claims.</response>
+    /// <response code="412">Another user has changed the payer since it was opened.</response>
+    /// <response code="428">The If-Match header is missing.</response>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Delete(int id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        var result = await _payers.DeleteAsync(id, cancellationToken);
+        if (this.ReadIfMatch(ifMatch, out var rowVersion) is { } error)
+        {
+            return error;
+        }
+
+        var result = await _payers.DeleteAsync(id, rowVersion, cancellationToken);
         return result.Status == ResultStatus.Success ? NoContent() : Failure(result);
     }
 
-    /// <summary>Turns a refused operation into a 404, 409 response.</summary>
+    /// <summary>Turns a refused operation into a 404, 412 or 409 response.</summary>
     private ActionResult Failure(ServiceResult result)
     {
         if (result.Status == ResultStatus.NotFound)
         {
             return NotFound();
+        }
+
+        if (result.Status == ResultStatus.ConcurrencyConflict)
+        {
+            return Problem(detail: result.Message, statusCode: StatusCodes.Status412PreconditionFailed);
         }
 
         if (result.Field is not null)
