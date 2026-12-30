@@ -47,10 +47,11 @@ backend/                              .NET 8 solution: ClaimTrack.sln
   src/ClaimTrack.Data/                Entities, EF Core DbContext, Dapper queries and stored procedure calls
   src/ClaimTrack.Contracts/           Request and response classes, with their validation; no dependencies
   src/ClaimTrack.Services/            Application services and business rules, shared by the API and MVC controllers
+  src/ClaimTrack.DbMigrator/          Console app that applies the db/ scripts with DbUp; no project references
   tests/ClaimTrack.UnitTests/         xUnit tests for Contracts and Services logic
   tests/ClaimTrack.IntegrationTests/  xUnit tests against the Web host
 frontend/claimtrack-ui/               Angular app
-db/                                   SQL Server scripts: tables, seed data, stored procedures
+db/                                   SQL Server scripts: tables, seed data, stored procedures, changes
 docs/                                 Requirements and design documents
 ```
 
@@ -62,10 +63,10 @@ docs/                                 Requirements and design documents
 
 ## Commands
 
-Database (run from `db/`):
+Database (run from `backend/`; creates it or applies new scripts):
 
 ```powershell
-sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i run-all.sql
+dotnet run --project src/ClaimTrack.DbMigrator -- ../db
 ```
 
 Backend (run from `backend/`):
@@ -89,9 +90,9 @@ npm run build
 
 ### Database
 - Database-first: the scripts in `db/` own the schema. Don't add EF Core migrations or call `EnsureCreated`.
-- Schema changes go in a `db/` script, never a manual step. Update the matching EF Core entity and the ER diagram in the same change.
+- Schema changes go in a new numbered script in `db/04-changes/`, never a manual step. DbUp runs each one once, so never edit or rename a script in `01-tables`, `02-seed` or `04-changes` after it is merged. Edit stored procedures in place in `03-procs`; they run every time. Update the matching EF Core entity and the ER diagram in the same change.
 - The entities and DbContext are scaffolded from the database once, then maintained by hand. Don't re-scaffold over them.
-- One file per object, in numbered folders. The number prefix is the execution order, and `run-all.sql` lists every file.
+- One file per object, in numbered folders. The number prefix is the execution order.
 - Name every constraint and index: `PK_`, `FK_`, `UX_`, `CK_`, `DF_`, `IX_`. Write single-column constraints inline. Those that compare columns go at the end of the table.
 - EF Core handles create, update and simple reads. Dapper calls the stored procedures.
 

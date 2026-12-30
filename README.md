@@ -27,8 +27,9 @@ backend/                  .NET 8 solution (ClaimTrack.sln)
   src/ClaimTrack.Data/      Entities and data access (EF Core, Dapper)
   src/ClaimTrack.Contracts/ Request and response classes
   src/ClaimTrack.Services/  Application services and business rules
+  src/ClaimTrack.DbMigrator/ Applies the db/ scripts to a database (DbUp)
   tests/                    xUnit unit and integration tests
-db/                       SQL Server scripts (tables, seed data, stored procedures)
+db/                       SQL Server scripts (tables, seed data, stored procedures, changes)
 docs/                     Requirements and design documents
 ```
 
@@ -40,7 +41,6 @@ The Angular app will be added in `frontend/claimtrack-ui/` in week 3 of the [rel
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (8.0.4xx; pinned in `backend/global.json`)
 - SQL Server LocalDB 2022 or later. Visual Studio may install an older version, so check it as shown below
-- [sqlcmd](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-utility), which runs the database scripts
 
 Check the LocalDB version:
 
@@ -55,11 +55,11 @@ sqllocaldb info MSSQLLocalDB
 From the repository root:
 
 ```powershell
-cd db
-sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i run-all.sql
+cd backend
+dotnet run --project src/ClaimTrack.DbMigrator -- ../db
 ```
 
-This creates the `ClaimTrack` database with its seed data. To rebuild it after a script change, see [db/README.md](db/README.md).
+This creates the `ClaimTrack` database with its seed data. Run it again after pulling changes to `db/`: it applies only what your database hasn't had yet and keeps the data. See [db/README.md](db/README.md) for how to change the schema.
 
 ### Run the backend
 
