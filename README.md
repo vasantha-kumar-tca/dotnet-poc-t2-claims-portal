@@ -84,8 +84,6 @@ cd backend
 dotnet test
 ```
 
-The integration tests need LocalDB. They build a temporary database from the scripts in `db/`, named `ClaimTrackTests_` plus a random ID, and drop it at the end. They don't use the `ClaimTrack` database. To use another SQL Server 2022 or later, set the `CLAIMTRACK_TEST_SERVER` environment variable to its name.
-
 ## Documentation
 
 - [Functional PRD](docs/requirements/functional-prd.md)

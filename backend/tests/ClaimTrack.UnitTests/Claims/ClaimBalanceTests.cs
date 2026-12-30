@@ -2,7 +2,7 @@ using ClaimTrack.Contracts.Claims.Responses;
 
 namespace ClaimTrack.UnitTests.Claims;
 
-/// <summary>Checks the balance shown in the claim detail. The API tests check that the list agrees.</summary>
+/// <summary>Checks the balance shown in the claim detail.</summary>
 public class ClaimBalanceTests
 {
     [Theory]
