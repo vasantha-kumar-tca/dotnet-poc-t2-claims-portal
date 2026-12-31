@@ -489,6 +489,8 @@ $RECYCLE.BIN/
 ## ---- Angular / Node ----
 node_modules/
 dist/
+# MVC client libraries are committed (Bootstrap, jQuery) and ship in dist/ folders
+!backend/src/ClaimTrack.Web/wwwroot/lib/**/dist/
 .angular/
 coverage/
 *.tsbuildinfo
